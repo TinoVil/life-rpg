@@ -34,7 +34,7 @@ export function dueFor(user: string, data: SaveData, updatedAt: string | null, n
   const out: Due[] = [];
   const n = saParts(now);
   const r = Object.assign({ dq: true, dqAt: '07:00', eve: true, eveAt: '20:00', routines: true }, data.remind || {});
-  const savedDay = updatedAt ? saParts(new Date(updatedAt)).date : null;
+  void updatedAt;   // kept in the call for older callers; the evening check no longer needs it
   for (const back of [0, 1]) {
     const date = addDays(n.date, -back);
     const ago = (t: number) => n.min + back * 1440 - t;   // minutes since that time on that date
@@ -43,11 +43,12 @@ export function dueFor(user: string, data: SaveData, updatedAt: string | null, n
       const t = hm(r.dqAt, 420);
       if (inWin(t)) out.push({ key: 'dq:' + user + ':' + date, user, title: 'Life RPG', body: '[System] The Daily Quest has arrived.', url: './?tab=quests', tag: 'dq' });
     }
-    if (r.eve) {
+    if (r.eve && back === 0) {
       const t = hm(r.eveAt, 1200);
-      // only when the phone saved that day (so the save knows the day) and the minimum quest is not cleared
+      // when the minimum quest is not cleared that day; a day the app was not opened at all is not cleared either
+      // (System Audit, 23 Dec: those days got no evening check). Never after midnight for the day before.
       const cleared = !!(data.log && data.log[date] && data.log[date].min);
-      if (inWin(t) && savedDay === date && !cleared) {
+      if (inWin(t) && !cleared) {
         const left = Math.max(0, Math.floor((1440 - t) / 60));
         out.push({ key: 'eve:' + user + ':' + date, user, title: 'Life RPG', body: '[System] Minimum quest not cleared. ' + left + (left === 1 ? ' hour' : ' hours') + ' left.', url: './?tab=quests', tag: 'eve' });
       }

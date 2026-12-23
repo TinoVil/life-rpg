@@ -3,7 +3,11 @@
 //   const P = require('./pretend-server.cjs'); const srv = await P.start();
 //   srv.url, srv.anonKey, srv.makeUser(email) -> { id, tokenHash }, srv.db, await srv.close()
 // Test switches: srv.db.offline = true (every connection is dropped, like no signal),
-//   srv.db.busy = true (503), srv.db.expire(userIdOrEmail) (its access tokens expire; refresh still works).
+//   srv.db.busy = true (503), srv.db.expire(userIdOrEmail) (its access tokens expire; refresh still works),
+//   srv.db.end(userIdOrEmail) (the login ends: access tokens expire and refresh is refused),
+//   srv.db.delay = ms (every answer comes that much later), srv.db.beforeSave = fn(userId) (runs just before a save is
+//   stored, for example to let "another device" save first). Rules of 0002_save_safety.sql: a save with a lower level or a
+//   younger hunter is skipped like an older one; Health steps only go up within a day.
 'use strict';
 const http = require('http');
 const crypto = require('crypto');
@@ -26,11 +30,17 @@ function start(port) {
     health: new Map(),         // user id + '|' + day -> row
     keys: new Map(),           // key_hash -> user id
     subs: new Map(),           // endpoint -> row
-    offline: false, busy: false,
+    offline: false, busy: false, delay: 0, beforeSave: null,
+    guard: true,               // false: the rules of 0002 are off (to show the app protects the save by itself)
     log: [],                   // every request: { method, path, status }
     expire(u) {
       const id = db.users.has(u) ? u : ([...db.users.values()].find(x => x.email === u) || {}).id;
       for (const [t, a] of db.access) if (a.user === id) a.exp = 0;
+    },
+    end(u) {
+      const id = db.users.has(u) ? u : ([...db.users.values()].find(x => x.email === u) || {}).id;
+      db.expire(id);
+      for (const [t, x] of db.refresh) if (x === id) db.refresh.delete(t);
     }
   };
 
@@ -85,9 +95,13 @@ function start(port) {
   }
   const pgErr = (code, message) => ({ code, details: null, hint: null, message });
 
-  // saves and plan: own rows only; the newer updated_at wins; a clock far ahead is cut back (as keep_newer)
+  // saves and plan: own rows only; the newer updated_at wins; a clock far ahead is cut back (as keep_newer);
+  // saves: a lower level or a younger hunter is skipped too (as keep_progress)
+  const lvl = d => (d && /^[0-9]{1,6}$/.test(String(d.level)) ? Number(d.level) : null);
+  const born = d => (d && /^\d{4}-\d{2}-\d{2}$/.test(String(d.created)) ? d.created : null);
   function upsertDoc(table, who, rows, merge) {
     const out = [];
+    if (table === 'saves' && typeof db.beforeSave === 'function') { const f = db.beforeSave; db.beforeSave = null; f(who); }
     for (const r of rows) {
       const uid = r.user_id || who;
       if (uid !== who) return { status: 403, body: pgErr('42501', 'new row violates row-level security policy for table "' + table + '"') };
@@ -97,6 +111,11 @@ function start(port) {
       const old = db[table].get(uid);
       if (old && !merge) return { status: 409, body: pgErr('23505', 'duplicate key value violates unique constraint "' + table + '_pkey"') };
       if (old && at < old.updated_at) continue;   // skipped: the stored one is newer
+      if (old && table === 'saves' && db.guard) {
+        const ol = lvl(old.data), nl = lvl(r.data), ob = born(old.data), nb = born(r.data);
+        if (ol != null && nl != null && nl < ol) continue;   // skipped: it would set the level back
+        if (ob && nb && nb > ob) continue;                   // skipped: a younger hunter (a new Awakening)
+      }
       const row = { user_id: uid, data: r.data == null ? {} : r.data, updated_at: at };
       db[table].set(uid, row); out.push(row);
     }
@@ -121,6 +140,7 @@ function start(port) {
       const old = db.health.get(k) || { user_id: uid, day, steps: null, sleep_min: null, workout_min: null, mindful_min: null };
       const row = Object.assign({}, old, { at: new Date().toISOString() });
       for (const n of nums) if (body[n] != null) row[n] = body[n];
+      if (old.steps != null && body.steps != null && body.steps < old.steps) row.steps = old.steps;   // steps only go up within a day
       db.health.set(k, row);
       return { status: 200, body: 'ok' };
     }
@@ -259,8 +279,9 @@ function start(port) {
       db.log.push({ method: req.method, path: url.pathname + url.search, status: out.status });
       const h = Object.assign({}, cors);
       if (out.body !== undefined) h['Content-Type'] = 'application/json; charset=utf-8';
-      res.writeHead(out.status, h);
-      res.end(out.body === undefined ? '' : JSON.stringify(out.body));
+      const send = () => { res.writeHead(out.status, h); res.end(out.body === undefined ? '' : JSON.stringify(out.body)); };
+      // the work is done at once; only the answer is late (a slow signal)
+      if (db.delay > 0 && req.method !== 'OPTIONS') setTimeout(send, db.delay); else send();
     });
   });
   return new Promise((resolve, reject) => {

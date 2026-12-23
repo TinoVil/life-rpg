@@ -3,29 +3,121 @@
 html,body{height:100%;overflow:hidden;background:#020306}
 .app{position:fixed;inset:0;display:flex;justify-content:center;
   background:radial-gradient(1200px 700px at 70% 40%,var(--stage) 0,#020306 70%)}
-.app .mk-screen{width:100%;max-width:480px;height:100%;border-radius:0}
-.sl-view{padding-top:env(safe-area-inset-top)}
+/* the gap for the clock is on the screen, not inside the scroller, so quest text never scrolls up behind the clock */
+.app .mk-screen{width:100%;max-width:480px;height:100%;border-radius:0;padding-top:env(safe-area-inset-top)}
+.sl-view{padding-top:0}
 .sl-tabs{height:calc(62px + env(safe-area-inset-bottom));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-.sl-awk{padding-top:calc(30px + env(safe-area-inset-top))}
-.sl-toast{top:calc(10px + env(safe-area-inset-top))}
+.sl-awk{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+/* the toast sits under the header row (not over the page title) and wraps instead of running off the screen */
+.sl-toast{top:calc(58px + env(safe-area-inset-top));white-space:normal;width:max-content;max-width:calc(100% - 24px);text-align:center;line-height:1.35}
 body:not(.is-demo) .mk-demo-pill{display:none!important}
 body.is-demo .mk-demo-pill{display:block;position:absolute;right:0;top:46%;z-index:40;padding:10px 6px;writing-mode:vertical-rl;font-family:var(--f-head);font-size:11px;letter-spacing:.2em;
   color:var(--text-2);background:var(--mk-pill);border:1px solid var(--mk-line);border-right:0;border-radius:8px 0 0 8px}
+
+/* app feel (Tino, 23 Dec: "the screen is scrollable, and sizable - dont want to zoom"): it sits still like an installed app.
+   These override the mockup's css/look.css here, so a new copy of the mockup's styles does not undo them.
+   The touch script is in index.html. Only a real iPhone shows the whole effect. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overscroll-behavior:none}
+/* pinch and double tap never zoom. WebKit starts touch-action again at every scroller, so every element says it
+   (the 3D hunter's canvas sets its own: one finger turns him) */
+*{touch-action:pan-x pan-y}
+.sl-dim,.sl-tabs{touch-action:none}
+/* a list may bounce at its own end, the frame and the tabs never move */
+.sl-view,.sl-sheet{overscroll-behavior:contain}
+/* no text selection or Copy / Look Up on a long press, except where he types or copies */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,.ap-code{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* iOS zooms into a field with text under 16 px */
+input,textarea,select{font-size:16px}
+.sl-num{font-size:16px}
+/* the home bar: the bottom of a sheet stays clear of it */
+.sl-sheet{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+/* tap areas of at least 44 px high: the touch area grows, the drawing stays the same */
+.sl-btn,.sl-pm button,.sl-x,.sl-icon-btn,.sl-link,.hb-chip,.ap-rename,.bag-all,.qs-add,.sl-streak{position:relative}
+/* (the inset counts from inside the 1 px border) */
+.sl-btn::after,.sl-pm button::after,.sl-x::after,.sl-icon-btn::after,.sl-link::after,.hb-chip::after,.ap-rename::after,.bag-all::after,.qs-add::after,.sl-streak::after{content:"";position:absolute;inset:-3px 0}
+/* the Hard Mode switch draws its knob with ::after, so its touch area is ::before */
+.sl-sw::before{content:"";position:absolute;inset:-8px -2px}
+.sl-btn-sm::after{inset:-6px -3px}
+.sl-pm button::after{inset:-6px -4px}
+.sl-x::after{inset:-6px}
+.sl-icon-btn::after{inset:-4px}
+.sl-link::after{inset:-5px -2px}
+.hb-chip::after{inset:-8px -3px}
+.td-chip::after{inset:-1px -3px}
+.ap-rename::after{inset:-15px -12px}
+.bag-all::after{inset:-14px -8px}
+/* the to-do calendar's days were meant to be 44 px high; the streak calendar's 30 px rule came later and won */
+.sl-cal .td-day{height:44px}
+/* a pressed state wherever a finger lands */
+.sl-tab:active,.hb-chip:not(:disabled):active,.td-day:not(:disabled):active,.eq-slot:active,.sl-streak:active,.qs-add:active,.sl-chip:active,
+.sl-mode:active,.sl-goal:active,.sl-look:active,.bag-it:active,.sl-x:active,.sl-icon-btn:not(:disabled):active,.sl-pm button:not(:disabled):active{background:rgba(var(--sys-rgb),.25)}
+.sl-link:active,.ap-rename:active,.bag-all:active{opacity:.6}
+/* text: nothing under 11 px; the help lines of a quest 12.5 px */
+.sl-kind,.qs-slot i,.bag-on,.eq-r,.sl-shelf small{font-size:11px}
+.eq-slot small{font-size:11px;letter-spacing:0;font-stretch:condensed;white-space:nowrap}
+.bag-it span{font-size:11px;min-height:26px}
+.sl-q-meta,.sl-q-ctrl .sl-src{font-size:12.5px}
+/* Settings: one width for the controls on the right */
+.sl-setrow>.sl-btn,.sl-setrow>.ap-time{min-width:96px;flex:none}
+.sl-setrow>.sl-btn{display:inline-flex;align-items:center;justify-content:center}
+.ap-time{text-align:center}
+.ap-time::-webkit-calendar-picker-indicator{display:none}
 
 /* new in the app (not in the mockup) */
 .ap-banner{margin:0 14px 10px;padding:9px 12px;border:1px solid var(--sys-dim);background:rgba(var(--well2-rgb),.7);font-size:12.5px;color:var(--text-2);line-height:1.4}
 .ap-banner b{color:var(--sys-2)}
 .ap-banner.is-warn{border-color:rgba(246,201,90,.45);color:#f3dba0}
 .ap-field{display:block;margin-top:8px}
-.ap-field textarea,.ap-field input{width:100%;background:rgba(var(--well-rgb),.8);border:1px solid var(--sys-dim);color:var(--text);padding:9px 10px;font-size:14px;border-radius:2px}
-.ap-field textarea{min-height:64px;resize:vertical;font-family:ui-monospace,monospace;font-size:12px}
+.ap-field textarea,.ap-field input{width:100%;background:rgba(var(--well-rgb),.8);border:1px solid var(--sys-dim);color:var(--text);padding:9px 10px;font-size:16px;border-radius:2px}
+.ap-field textarea{min-height:64px;resize:vertical;font-family:ui-monospace,monospace;font-size:16px}
 .ap-code{display:block;margin-top:6px;padding:8px 10px;background:rgba(var(--well-rgb),.8);border:1px dashed var(--sys-dim);font-family:ui-monospace,monospace;font-size:12.5px;word-break:break-all;color:var(--sys-2)}
 .ap-msg{margin-top:8px;font-size:12.5px;color:var(--text-2)}
 .ap-msg.is-bad{color:#ff9aaa}
 .ap-msg.is-ok{color:var(--green)}
-.ap-rename{margin-left:6px;font-size:11px;color:var(--sys-2);text-decoration:underline;background:none;border:0;padding:0}
-.ap-time{width:92px;background:rgba(var(--well-rgb),.8);border:1px solid var(--sys-dim);color:var(--text);padding:6px 8px;font-size:14px}
+.ap-rename{margin-left:6px;font-size:12px;color:var(--sys-2);text-decoration:underline;background:none;border:0;padding:0}
+.ap-time{width:96px;background:rgba(var(--well-rgb),.8);border:1px solid var(--sys-dim);color:var(--text);padding:6px 8px;font-size:16px;min-height:40px}
 .ap-pick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
-.ap-pen-goal{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}
-.ap-pen-goal input{width:18px;height:18px;accent-color:#ff5a73}
+/* penalty goals: a drawn box in the red window's style, in a 44 px row (no white web checkbox) */
+.ap-pen-goal{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 0;font-size:14px;text-align:left;color:#ffd0d7}
+.ap-pen-goal i{width:22px;height:22px;flex:none;display:grid;place-items:center;border:1px solid var(--red);border-radius:3px;background:rgba(255,90,115,.08);box-shadow:0 0 6px rgba(255,90,115,.35)}
+.ap-pen-goal.is-on i{background:rgba(255,90,115,.32);box-shadow:0 0 10px rgba(255,90,115,.6)}
+.ap-pen-goal.is-on i::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);filter:drop-shadow(0 0 3px #fff)}
+.ap-pen-goal.is-on span{color:var(--text-2);text-decoration:line-through;text-decoration-color:rgba(255,90,115,.7)}
+.ap-pen-goal:active i{background:rgba(255,90,115,.25)}
 .ap-looks{display:flex;gap:6px}
+
+/* quest lines and asks (job 113 tweaks, 23 Dec): a line is a block in the QUEST LINES window, its open step a quest row;
+   a waiting line is calm (no clock); an answer shows in the names in bold */
+.ql-line{padding:8px 0 4px}
+.ql-line+.ql-line{margin-top:8px;padding-top:14px;border-top:1px solid rgba(var(--sys-rgb),.22)}
+.ql-head{display:flex;align-items:center;gap:8px;min-height:24px}
+.ql-name{flex:1;font-family:var(--f-head);font-size:16px;font-weight:600;letter-spacing:.06em;color:#fff}
+.ql-line>.sl-q-meta{flex-wrap:wrap;row-gap:4px}
+.ql-bar{margin:4px 0 2px}
+.ql-bar i.is-cur{background:rgba(var(--sys-rgb),.45)}
+.ql-step{border-top:0;padding-top:8px}
+.ql-step .sl-q-meta{flex-wrap:wrap;row-gap:4px}
+.ql-new{font-family:var(--f-head);font-size:11px;letter-spacing:.2em;font-weight:600;color:var(--gold);border:1px solid rgba(246,201,90,.6);padding:1px 6px 1px calc(6px + .2em);box-shadow:0 0 8px rgba(246,201,90,.3)}
+.ql-wait{text-align:left;padding:10px 0 2px;font-size:13px}
+.ql-wait>b{font-size:14px;color:var(--sys-2)}
+.ql-wait span b{display:inline;font-size:inherit;margin:0;color:#fff}
+.ql-done{display:flex;align-items:center;gap:10px;min-height:36px;padding-top:6px}
+.ql-done .sl-src{font-size:13px}
+.ql-ans{display:flex;align-items:center;gap:8px;min-height:36px}
+.ql-ans .sl-src{flex:1;font-size:12.5px;line-height:1.3}
+.ql-next{margin-top:4px}
+.ql-next .sl-label{display:block;margin-bottom:2px}
+.sl-q-name b,.ql-name b,.qs-later-r b{color:var(--sys-2);font-weight:600}
+/* the ask sheet */
+.ask-how{display:block;margin-top:6px;font-size:12.5px;color:var(--text-2)}
+.ask-ok:disabled{opacity:.4;cursor:default}
+.ask-pick{gap:8px;margin-top:8px}
+.ask-pick .sl-mode{min-height:48px}
+.ask-pick .sl-mode b{font-family:inherit;font-size:15px;letter-spacing:.02em}
+/* the hidden project's steps in the builder */
+.hb-f .hb-step+.hb-step{margin-top:8px}
+.hb-addstep{margin-top:10px;padding:10px}
+.hb-list{margin:0;padding-left:18px}
+.hb-list li{margin:1px 0 3px}

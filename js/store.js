@@ -18,7 +18,13 @@
   function emit(type, data) { listeners.forEach(function (f) { try { f(type, data); } catch (e) { console.error(e); } }); }
 
   /* ---------- the game on the phone ---------- */
+  /* meta: at = time of the last change on this phone; n = changes made on this phone (a counter); dirty = a change not online yet;
+     base = the time stamp of the online save this phone last saw (loaded or uploaded). If the online save has another stamp,
+     another device (or a copy in Safari) saved since: this phone takes that game instead of uploading over it (job 113).
+     sentAt = the stamp of the last upload (if its answer was lost, the online save still counts as seen); ended = the login ended. */
   var meta = LS.get('meta', { at: null, dirty: false, lastSync: null, serverAt: null });
+  if (meta.base === undefined) { meta.base = meta.serverAt || null; }   // phones from before job 113's tweaks
+  meta.n = meta.n || 0;
   function saveMeta() { LS.set('meta', meta); }
   function clean(S) {
     var o = JSON.parse(JSON.stringify(S));
@@ -31,7 +37,7 @@
     if (j === lastJson) { return false; }
     lastJson = j;
     LS.set('state', o);
-    meta.at = new Date(now || Date.now()).toISOString(); meta.dirty = true; saveMeta();
+    meta.at = new Date(now || Date.now()).toISOString(); meta.n += 1; meta.dirty = true; saveMeta();
     clearTimeout(saveT); saveT = setTimeout(function () { sync(); }, 4000);
     return true;
   }
@@ -62,6 +68,7 @@
   function setSession(s) {
     if (s && s.access_token) {
       session = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), user: s.user ? { id: s.user.id, email: s.user.email } : (session && session.user) };
+      if (meta.ended) { meta.ended = false; saveMeta(); }
     } else { session = null; }
     LS.set('session', session); emit('auth', status());
   }
@@ -77,7 +84,8 @@
     if (refreshing) { return refreshing; }
     refreshing = fetch(C.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: hdr({}, true), body: JSON.stringify({ refresh_token: session.refresh_token }) })
       .then(function (r) {
-        if (r.status === 400 || r.status === 401 || r.status === 403) { setSession(null); throw new Error('The login ended. Sign in again in Settings.'); }
+        // the login ended (refused refresh): the banner says so until he signs in again
+        if (r.status === 400 || r.status === 401 || r.status === 403) { meta.ended = true; saveMeta(); setSession(null); throw new Error('The login ended. Sign in again in Settings.'); }
         if (!r.ok) { throw new Error('server ' + r.status); }
         return r.json();
       }).then(function (s) { setSession(s); })
@@ -126,7 +134,50 @@
     if (s && configured()) { fetch(C.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: C.anon, Authorization: 'Bearer ' + s.access_token } }).catch(function () { }); }
   }
 
-  var syncing = null;
+  /* Sync (job 113, after System Audit's look-over): one player, newest game wins, but a device only uploads over the
+     online save it last saw (meta.base). If the online save changed since (another device, a copy in Safari, a new
+     install), this device takes the online game and drops its own unsent changes, and says so (lastLoad). An upload
+     the online store skips (it keeps a newer game, or one further on) is never counted as saved: the stored game is taken. */
+  var syncing = null, lastLoad = null;
+  function sameStamp(a, b) { return !!a && !!b && new Date(a).getTime() === new Date(b).getTime(); }
+  function getSave() { return api('/rest/v1/saves?select=data,updated_at').then(okJson).then(function (rows) { return (rows && rows[0]) || null; }); }
+  function takeServer(row, dropped) {
+    lastLoad = { dropped: !!dropped, since: meta.lastSync, at: new Date().toISOString() };
+    LS.set('state', row.data); lastJson = JSON.stringify(row.data);
+    meta.at = row.updated_at; meta.base = row.updated_at; meta.serverAt = row.updated_at; meta.dirty = false; saveMeta();
+    emit('state', row.data);
+  }
+  function reconcile(row) {
+    var local = LS.get('state', null);
+    if (row && row.data) {
+      var seen = sameStamp(row.updated_at, meta.base);
+      // our own last upload landed although its answer was lost
+      if (!seen && sameStamp(row.updated_at, meta.sentAt)) { seen = true; meta.base = row.updated_at; saveMeta(); }
+      if (!seen || !local) { takeServer(row, !!(local && meta.dirty)); return null; }
+    }
+    if (local && (meta.dirty || !row)) { return upload(local); }
+    return null;
+  }
+  function upload(local) {
+    var n0 = meta.n, at = meta.at || new Date().toISOString();
+    // never older than the save it replaces: with a phone clock behind, the online store would skip it
+    if (meta.base && new Date(at).getTime() <= new Date(meta.base).getTime()) { at = new Date(new Date(meta.base).getTime() + 1).toISOString(); }
+    meta.sentAt = at; saveMeta();
+    return api('/rest/v1/saves', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: { data: local, updated_at: at } })
+      .then(function (r) {
+        if (!r.ok) { throw new Error('saving failed (' + r.status + ')'); }
+        return r.json().catch(function () { return null; });
+      }).then(function (rows) {
+        if (Array.isArray(rows) && rows.length === 0) {
+          // skipped by the online store: it keeps a newer game, or one further on. Take that one.
+          return getSave().then(function (row) { if (row && row.data) { takeServer(row, true); } else { throw new Error('saving was refused'); } });
+        }
+        var stored = Array.isArray(rows) && rows[0] ? rows[0].updated_at : null;
+        meta.base = stored || at; meta.serverAt = meta.base;
+        if (meta.n === n0) { meta.dirty = false; }   // a change made while it was uploading still goes up next
+        saveMeta();
+      });
+  }
   function sync(full) {
     if (!configured() || !session || DEMO) { return Promise.resolve(false); }
     if (syncing) { return syncing; }
@@ -134,24 +185,16 @@
       return api('/rest/v1/plan?select=data,updated_at').then(okJson).then(function (rows) {
         var row = rows && rows[0];
         if (row && row.data && (full || row.updated_at !== LS.get('planAt', null))) { setPlan(row.data, row.updated_at); }
-        return api('/rest/v1/saves?select=data,updated_at').then(okJson);
-      }).then(function (rows) {
-        var row = rows && rows[0];
-        // the server has a newer game than the phone (a new phone, or the app was installed again): take it
-        if (row && row.data && (!meta.at || row.updated_at > meta.at) && !meta.dirty) {
-          LS.set('state', row.data); lastJson = JSON.stringify(row.data); meta.at = row.updated_at; meta.serverAt = row.updated_at; saveMeta();
-          emit('state', row.data);
-        } else if (!row && !LS.get('state', null)) { /* nothing anywhere yet */ }
-        var s = LS.get('state', null);
-        if (s && (meta.dirty || !row)) {
-          var at = meta.at || new Date().toISOString();
-          return api('/rest/v1/saves', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { data: s, updated_at: at } })
-            .then(function (r) { if (!r.ok && r.status !== 409) { throw new Error('saving failed (' + r.status + ')'); } meta.dirty = false; meta.serverAt = at; saveMeta(); });
-        }
-      }).then(function () { return pullHealth(); })
-        .then(function () { meta.lastSync = new Date().toISOString(); saveMeta(); lastError = null; emit('sync', status()); return true; });
+        return getSave();
+      }).then(reconcile)
+        .then(function () { return pullHealth(); })
+        .then(function () { meta.lastSync = new Date().toISOString(); saveMeta(); lastError = null; emit('sync', status()); resendPush(); return true; });
     })().catch(function (e) { lastError = e.message || String(e); emit('sync', status()); return false; })
-      .finally(function () { syncing = null; });
+      .finally(function () {
+        syncing = null;
+        // a change came in while it ran: send it soon (not when the last sync failed: the 60-second check retries)
+        if (meta.dirty && !lastError && session) { clearTimeout(saveT); saveT = setTimeout(function () { sync(); }, 1500); }
+      });
     return syncing;
   }
   function okJson(r) { if (!r.ok) { throw new Error('server ' + r.status); } return r.json(); }
@@ -200,16 +243,30 @@
       return navigator.serviceWorker.ready;
     }).then(function (reg) {
       return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(C.vapid) }); });
-    }).then(function (s) {
-      var j = s.toJSON();
-      return api('/rest/v1/push_subs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) } });
-    }).then(function (r) { if (!r.ok) { throw new Error('server ' + r.status); } return 'on'; });
+    }).then(postSub).then(function () { return 'on'; });
+  }
+  /* the phone's subscription goes to the online store (again): upsert, so sending it twice is fine */
+  function postSub(s) {
+    var j = s.toJSON();
+    return api('/rest/v1/push_subs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) } })
+      .then(function (r) { if (!r.ok) { throw new Error('server ' + r.status); } meta.pushAt = new Date().toISOString(); saveMeta(); return true; });
+  }
+  /* once per start (after the first sync), and when the service worker says the subscription changed: if reminders are
+     allowed and the phone has a subscription, send it again, so the server has it even after a failed upload or a clean-up */
+  var pushResent = false;
+  function resendPush(force) {
+    if ((pushResent && !force) || !session || !C.vapid || DEMO) { return Promise.resolve(false); }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !window.Notification || Notification.permission !== 'granted') { return Promise.resolve(false); }
+    pushResent = true;
+    return navigator.serviceWorker.getRegistration().then(function (r) { return r ? r.pushManager.getSubscription() : null; })
+      .then(function (s) { return s ? postSub(s) : false; })
+      .catch(function () { pushResent = false; return false; });
   }
 
   function status() {
     return { configured: configured(), demo: DEMO, signedIn: !!session, email: session && session.user ? session.user.email : null,
       lastSync: meta.lastSync, pending: !!meta.dirty, error: lastError, online: navigator.onLine !== false,
-      example: !LS.get('plan', null) };
+      example: !LS.get('plan', null), ended: !!meta.ended && !session, pushAt: meta.pushAt || null, everSynced: !!meta.base };
   }
 
   /* a sign-in link opened the app: sign in, then tidy the address bar */
@@ -233,8 +290,9 @@
     load: load, save: save, plan: plan, setPlan: setPlan,
     priv: priv, savePriv: savePriv, sha256: sha256,
     configured: configured, status: status, signInWithLink: signInWithLink, signOut: signOut, sync: sync, fromUrl: fromUrl,
+    lastLoad: function () { return lastLoad; },
     health: health, pullHealth: pullHealth, shortcutKey: shortcutKey, sendShortcutKey: sendShortcutKey, projectRef: projectRef,
-    pushState: pushState, enablePush: enablePush, config: C,
+    pushState: pushState, enablePush: enablePush, resendPush: resendPush, config: C,
     wipe: function () { ['state', 'meta', 'plan', 'planAt', 'health'].forEach(LS.del); }
   };
 }());

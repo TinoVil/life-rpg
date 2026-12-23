@@ -1,6 +1,6 @@
 /* Life RPG service worker: the app works offline, and reminders (web push) arrive on the lock screen.
    Change VERSION with every release so phones take the new files. */
-var VERSION = 'lrpg-v1-003';
+var VERSION = 'lrpg-v1-004';
 var FILES = [
   './', 'index.html', 'fit.html', 'manifest.webmanifest',
   'css/look.css', 'css/app.css',
@@ -11,8 +11,12 @@ var FILES = [
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
+/* cache: 'reload' fetches each file from the site itself, not from the browser's own cache (GitHub Pages lets files be
+   cached for 10 minutes, so two releases close together could otherwise store old files under the new VERSION) */
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) {
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -42,6 +46,14 @@ self.addEventListener('push', function (e) {
     tag: d.tag || 'lrpg', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
     data: { tab: d.tab || 'quests' }
   }));
+});
+/* the browser replaced the push subscription: subscribe again with the same options, and ask an open app to send it to
+   the online store (an app that is not open sends it at its next start: Store.resendPush) */
+self.addEventListener('pushsubscriptionchange', function (e) {
+  var opts = e.oldSubscription && e.oldSubscription.options;
+  e.waitUntil((opts ? self.registration.pushManager.subscribe(opts) : Promise.resolve(null)).catch(function () { return null; })
+    .then(function () { return self.clients.matchAll({ type: 'window', includeUncontrolled: true }); })
+    .then(function (list) { list.forEach(function (c) { c.postMessage({ resub: true }); }); }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

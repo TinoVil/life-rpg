@@ -57,7 +57,8 @@ var TPL = {
   quit: { n: 'Quit or avoid', d: 'Stop something. A clean-day counter and a Craving timer. A slip never wipes your level.', kind: 'quit' },
   daily: { n: 'Do daily', d: 'Start tiny, every day. The target rises with your rank.', kind: 'tap' },
   count: { n: 'Count', d: 'A number to reach each day, like reps or pages.', kind: 'count' },
-  timer: { n: 'Timer', d: 'Minutes of something each day.', kind: 'timer' }
+  timer: { n: 'Timer', d: 'Minutes of something each day.', kind: 'timer' },
+  project: { n: 'Project', d: 'Steps you type, one at a time, a few days apart.', kind: 'line' }
 };
 var RANKS = Rules.RANKS;
 var PLAN = Store.plan();
@@ -144,6 +145,12 @@ function initState() {
   for (var i = 1; i <= 22; i++) { var d = Rules.addDays(today, -i); S.log[d] = { min: i <= 13, full: i % 3 === 0, exp: 80 }; S.proof.days[d] = { steps: 7000 + (i * 137) % 1800, sleep: 400 + (i * 17) % 50, social: 50 + (i * 7) % 20 }; }
   S.proof.start.push = 15; S.proof.push = 26;
   S.start.forEach(function (s) { s.done = true; });
+  // answers and quest lines (made up): the club line's first step was two days ago, so step 2 opens today (NEW);
+  // the kitchen line waits for tomorrow; a hidden project (step names on this phone only) is at step 2 of 3
+  S.facts = { push: 15, clubs: ['Riverside Runners', 'Parkrun Crew', 'Hill Harriers'], resetDay: Rules.addDays(today, 5) };
+  S.lines = { 'x-l1': { done: { scout: Rules.addDays(today, -2) } }, 'x-l2': { done: { pick: today } }, h2: { done: { s1: Rules.addDays(today, -4) } } };
+  S.custom.push({ id: 'h2', hidden: true, cover: 'Project Atlas', tpl: 'project', kind: 'line', stat: 'INT', steps: 3, gap: 2, exp: 15, gold: 5, created: Rules.addDays(today, -6) });
+  Store.priv.names.h2 = 'Learn to cook five meals'; Store.priv.names['h2.1'] = 'Pick five recipes'; Store.priv.names['h2.2'] = 'Buy a good pan'; Store.priv.names['h2.3'] = 'Cook the first meal';
   Rules.refresh(PLAN, S, today);
   Q('x-sleep').done = true;
   Q('x-water').val = 3;
@@ -190,6 +197,8 @@ function render() {
 function bannerView() {
   var st = Store.status();
   if (DEMO) { return '<div class="ap-banner">Demo: made-up example hunter. Nothing is saved.</div>'; }
+  // the login ended (System Audit, 23 Dec: it was silent): the game is only on this phone until he signs in again
+  if (st.ended) { return '<div class="ap-banner is-warn"><b>Signed out:</b> sign in again to keep your game online. <button class="ap-rename" onclick="openSignIn()">Sign in</button></div>'; }
   if (st.example) { return '<div class="ap-banner is-warn">These are <b>example quests</b>. Your own plan comes in after you sign in (Settings › Account), or from a plan file.</div>'; }
   if (st.signedIn && st.error && st.pending) { return '<div class="ap-banner">Saved on this phone. It goes online when there is signal.</div>'; }
   return '';
@@ -203,9 +212,10 @@ function heroAttach() {
 window.heroReady = function () { heroAttach(); };
 function renderTabs() {
   var t = [['status', 'STATUS', IC.status], ['quests', 'QUESTS', IC.quests], ['inv', 'INVENTORY', IC.inv], ['shop', 'SHOP', IC.shop]];
-  var h = '';
+  var h = '', ns = newSteps();   // a quest-line step that opened today: a dot on Quests, and a toast once
+  announceSteps(ns);
   for (var i = 0; i < t.length; i++) {
-    var badge = (t[i][0] === 'status' && S.points > 0) || (t[i][0] === 'inv' && S.chests.length > 0);
+    var badge = (t[i][0] === 'status' && S.points > 0) || (t[i][0] === 'inv' && S.chests.length > 0) || (t[i][0] === 'quests' && ns.length > 0);
     h += '<button class="sl-tab' + (S.tab === t[i][0] ? ' is-on' : '') + '" onclick="go(\'' + t[i][0] + '\')">' +
       '<span class="' + (badge ? 'sl-tab-badge' : '') + '">' + t[i][2] + '</span>' + t[i][1] + '</button>';
   }
@@ -266,7 +276,13 @@ function questRow(q) {
   var cls = 'sl-q' + (q.done ? ' is-done' : '') + (q.failed ? ' is-fail' : '');
   var prog = '', bar = '', ctrl = '';
   var got = '<span class="sl-src is-ok">Cleared · +' + q.exp + ' EXP and +' + q.gold + ' Gold received</span>';
-  if (q.kind === 'tap') {
+  if (q.kind === 'tap' && q.ask) {
+    // a quest that asks (for example "Measure again"): its answer clears it
+    var an = q.done ? askAnswer(q.ask) : '';
+    prog = q.done ? '[1/1]' : '[0/1]';
+    ctrl = q.done ? '<span class="sl-src is-ok">' + (an ? an + ' · ' : 'Cleared · ') + '+' + q.exp + ' EXP and +' + q.gold + ' Gold received</span><button class="sl-link" onclick="askOpen(\'q:' + q.id + '\')">Change</button>'
+      : '<span class="sl-src">' + esc(q.how || 'Tap to answer.') + '</span><button class="sl-btn sl-btn-sm" onclick="askOpen(\'q:' + q.id + '\')">' + ASK_BTN[q.ask.type] + '</button>';
+  } else if (q.kind === 'tap') {
     prog = q.done ? '[1/1]' : '[0/1]';
     ctrl = q.done ? got : '<span class="sl-src">Tap when you have done it.</span><button class="sl-btn sl-btn-sm" onclick="tapDone(\'' + q.id + '\')">Done</button>';
   }
@@ -328,23 +344,24 @@ function questRow(q) {
   }
   return '<div class="' + cls + '"><div class="sl-q-top"><span class="sl-q-name">' + qName(q) + '</span><span class="sl-q-prog">' + prog + '</span>' +
     (q.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
-    '<div class="sl-q-meta">' + (q.hidden ? '<span class="sl-kind is-lock">' + IC.lock + 'HIDDEN</span>' : '') + '<span class="sl-kind">' + (q.kind === 'screen' && q.unit && q.unit !== ' min' ? 'TYPED IN' : KIND[q.kind]) + '</span>' +
+    '<div class="sl-q-meta">' + (q.hidden ? '<span class="sl-kind is-lock">' + IC.lock + 'HIDDEN</span>' : '') + '<span class="sl-kind">' + (q.ask ? ASK_TAG[q.ask.type] : (q.kind === 'screen' && q.unit && q.unit !== ' min' ? 'TYPED IN' : KIND[q.kind])) + '</span>' +
     (q.min ? '<span class="sl-kind is-min">MIN</span>' : '') + '<span>+' + q.exp + ' EXP · ' + q.stat + '</span><span class="sl-gold">+' + q.gold + ' G</span></div>' +
     bar + '<div class="sl-q-ctrl">' + ctrl + '</div></div>';
 }
 // hidden quests and routines show their cover name until the PIN is entered
 function qName(q) {
-  if (!q.hidden) { return esc(q.name); }
+  if (!q.hidden) { return fillName(q.name); }
   if (!S.pinOpen) { return esc(q.cover); }
-  var rn = realName(q);
+  var rn = realName(q), mine = (S.custom || []).some(function (c) { return c.id === q.id; });
   return (rn ? esc(rn) + ' <span class="qs-cover">(' + esc(q.cover) + ')</span>' : esc(q.cover) + ' <span class="qs-cover">(no real name)</span>') +
-    '<button class="ap-rename" onclick="renameAsk(\'' + q.id + '\')">rename</button>';
+    '<button class="ap-rename" onclick="renameAsk(\'' + q.id + '\')">rename</button>' +
+    (mine ? '<button class="ap-rename" onclick="removeAsk(\'' + q.id + '\')">remove</button>' : '');
 }
 /* the real name of a hidden quest or routine: typed on this phone, kept on this phone */
 function renameAsk(id) {
   var cur = Store.priv.names[id] || '';
   sheet('REAL NAME', '<p class="sl-sys" style="text-align:left">Only on this phone. The online store, the code and the office only see the cover name.</p>' +
-    '<label class="ap-field"><input id="ap-rn" maxlength="40" value="' + esc(cur) + '" autocomplete="off"></label>' +
+    '<label class="ap-field"><input id="ap-rn" maxlength="40" value="' + esc(cur) + '" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key===\'Enter\'){event.preventDefault();renameSave(\'' + id + '\')}"></label>' +
     '<div class="sl-row2" style="margin-top:14px"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="renameSave(\'' + id + '\')">Save</button></div>');
 }
 function renameSave(id) {
@@ -363,11 +380,22 @@ function startView() {
   var h = '<section class="sl-win"><div class="sl-win-title">STARTING QUESTS</div><p class="sl-sys">One time only. They set you up for the Daily Quest.</p>' +
     '<div class="sl-goal-h"><span class="sl-label">Once</span><span>' + (S.start.length - left) + ' of ' + S.start.length + ' done</span></div>';
   for (var j = 0; j < S.start.length; j++) {
-    var s = S.start[j];
-    h += '<div class="sl-q' + (s.done ? ' is-done' : '') + '"><div class="sl-q-top"><span class="sl-q-name">' + esc(s.name) + '</span>' + (s.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
-      '<div class="sl-q-meta"><span class="sl-kind">ONCE</span><span>+' + s.exp + ' EXP</span>' + (s.gold ? '<span class="sl-gold">+' + s.gold + ' G</span>' : '') + '</div>' +
-      '<div class="sl-q-ctrl">' + (s.done ? '<span class="sl-src is-ok">Done · +' + s.exp + ' EXP received</span>'
-        : '<span class="sl-src">' + esc(s.how) + '</span><button class="sl-btn sl-btn-sm" onclick="startDone(\'' + s.id + '\')">Done</button>') + '</div></div>';
+    var s = S.start[j], a = s.ask, ctl;
+    // a starting quest that asks: its button opens the ask; the Health link ticks itself when numbers arrive
+    if (s.done) {
+      var an = a ? askAnswer(a, true) : '';
+      ctl = '<span class="sl-src is-ok">' + (an ? an + ' · ' : 'Done · ') + '+' + s.exp + ' EXP received</span>' + (a ? '<button class="sl-link" onclick="askOpen(\'s:' + s.id + '\')">Change</button>' : '');
+    } else if (a) {
+      ctl = '<span class="sl-src">' + esc(s.how) + '</span><button class="sl-btn sl-btn-sm" onclick="askOpen(\'s:' + s.id + '\')">' + ASK_BTN[a.type] + '</button>';
+    } else if (s.auto === 'health') {
+      ctl = '<span class="sl-src">' + esc(s.how) + '</span><button class="sl-btn sl-btn-sm" onclick="openSync()">Set up</button>';
+    } else {
+      ctl = '<span class="sl-src">' + esc(s.how) + '</span><button class="sl-btn sl-btn-sm" onclick="startDone(\'' + s.id + '\')">Done</button>';
+    }
+    h += '<div class="sl-q' + (s.done ? ' is-done' : '') + '"><div class="sl-q-top"><span class="sl-q-name">' + fillName(s.name) + '</span>' + (s.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
+      '<div class="sl-q-meta"><span class="sl-kind">ONCE</span>' + (a ? '<span class="sl-kind">' + ASK_TAG[a.type] + '</span>' : (s.auto === 'health' ? '<span class="sl-kind">AUTO</span>' : '')) +
+      '<span>+' + s.exp + ' EXP</span>' + (s.gold ? '<span class="sl-gold">+' + s.gold + ' G</span>' : '') + '</div>' +
+      '<div class="sl-q-ctrl">' + ctl + '</div></div>';
   }
   return h + '</section>';
 }
@@ -448,26 +476,29 @@ function tdChips(key, list) {
   }
   return h + '</div>';
 }
-// the app's own calendar, in SA dates: Monday first, days before today and more than a year ahead cannot be picked
-function tdCal() {
-  var t = S.td, today = tdToday(), last = Rules.addDays(today, 365), p = today.split('-');
-  var mi = (+p[1] - 1) + t.m, y = +p[0] + Math.floor(mi / 12), mo = mi % 12;
+// the app's own calendar, in SA dates: Monday first. Without o: the to-do sheet (today up to a year ahead).
+// o (a quest that asks for a date): { m: months after this one, sel, first, last, pick: 'fn', month: 'fn' }
+function tdCal(o) {
+  var today = tdToday();
+  o = o || { m: S.td.m, sel: S.td.day, first: today, last: Rules.addDays(today, 365), pick: 'tdPick', month: 'tdMonth' };
+  var p = today.split('-'), minM = Math.max(0, tdMonthsTo(o.first)), maxM = tdMonthsTo(o.last);
+  var mi = (+p[1] - 1) + o.m, y = +p[0] + Math.floor(mi / 12), mo = mi % 12;
   var first = y + '-' + String(mo + 1).padStart(2, '0') + '-01';
   var dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), lead = (Rules.weekday(first) + 6) % 7, dn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  var h = '<div class="td-cal-h"><button class="sl-icon-btn" onclick="tdMonth(-1)"' + (t.m <= 0 ? ' disabled' : '') + ' aria-label="Month before">&lsaquo;</button><b>' + TD_MONL[mo] + ' ' + y + '</b>' +
-    '<button class="sl-icon-btn" onclick="tdMonth(1)"' + (t.m >= 12 ? ' disabled' : '') + ' aria-label="Next month">&rsaquo;</button></div><div class="sl-cal">';
+  var h = '<div class="td-cal-h"><button class="sl-icon-btn" onclick="' + o.month + '(-1)"' + (o.m <= minM ? ' disabled' : '') + ' aria-label="Month before">&lsaquo;</button><b>' + TD_MONL[mo] + ' ' + y + '</b>' +
+    '<button class="sl-icon-btn" onclick="' + o.month + '(1)"' + (o.m >= maxM ? ' disabled' : '') + ' aria-label="Next month">&rsaquo;</button></div><div class="sl-cal">';
   for (var w = 0; w < 7; w++) { h += '<div class="sl-cal-h">' + dn[w] + '</div>'; }
   for (var e = 0; e < lead; e++) { h += '<span></span>'; }
   for (var d = 1; d <= dim; d++) {
-    var key = first.slice(0, 8) + String(d).padStart(2, '0'), off = key < today || key > last;
-    h += '<button class="sl-day td-day' + (key === today ? ' is-now' : '') + (key === t.day ? ' is-sel' : '') + '"' + (off ? ' disabled' : '') + ' onclick="tdPick(\'' + key + '\')">' + d + '</button>';
+    var key = first.slice(0, 8) + String(d).padStart(2, '0'), off = key < o.first || key > o.last;
+    h += '<button class="sl-day td-day' + (key === today ? ' is-now' : '') + (key === o.sel ? ' is-sel' : '') + '"' + (off ? ' disabled' : '') + ' onclick="' + o.pick + '(\'' + key + '\')">' + d + '</button>';
   }
   return h + '</div>';
 }
 function drawTd(still) {
   var t = S.td;
   var body = '<p class="sl-sys" style="text-align:left">On its day, the to-do arrives on the Daily Quest page as a side quest.</p>' +
-    '<label class="hb-f">What must be done<input class="sl-field" maxlength="40" placeholder="For example: book the car service" value="' + esc(t.name) + '" oninput="S.td.name=this.value" autocomplete="off"></label>' +
+    '<label class="hb-f">What must be done<input class="sl-field" maxlength="40" placeholder="For example: book the car service" value="' + esc(t.name) + '" oninput="S.td.name=this.value" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur()}"></label>' +
     '<div class="hb-f">Day</div>' + tdChips('when', [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['pick', 'Pick a date']]) +
     (t.when === 'pick' ? tdCal() : '') +
     '<div class="hb-f">Stat it trains</div>' + tdChips('stat', [['STR', 'STR'], ['VIT', 'VIT'], ['AGI', 'AGI'], ['INT', 'INT'], ['SEN', 'SEN']]) +
@@ -497,6 +528,301 @@ function tdDrop(id) {
   S.todos = (S.todos || []).filter(function (t) { return t.id !== id; });
   render(); toast('TO-DO REMOVED');
 }
+
+/* ================= asks and quest lines (job 113 tweaks, 23 Dec) =================
+   Tino: a quest that needs a date "just say done! -> where do i put it in?", and "quests that takes time must
+   stagger and build onto eachother". A quest can ask for what it needs (a date, a name, numbers, a pick from an earlier
+   answer); the answer is kept in S.facts (saved with the game) and later quests use it: "{club}" in a name shows the answer,
+   a date can start a quest or a step. Quest lines open one step at a time, a few days apart (Rules.lineState).
+   A hidden project keeps its step names on this phone only (Store.priv.names[id + '.' + n]). */
+var ASK = null;          // the open ask sheet: never saved
+var SEEN_NEW = {};       // steps already announced in this session
+var ASK_TAG = { date: 'DATE', text: 'TYPE', list: 'TYPE', number: 'NUMBER', pick: 'PICK' };
+var ASK_BTN = { date: 'Pick date', text: 'Type it', list: 'Type them', number: 'Log', pick: 'Choose' };
+function dayText(day) { var p = day.split('-'); return TD_DAY[Rules.weekday(day)] + ' ' + (+p[2]) + ' ' + TD_MON[+p[1] - 1]; }
+function factVal(v) {
+  if (v == null || v === '') { return ''; }
+  if (Array.isArray(v)) { return v.join(', '); }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) { return dayText(String(v)); }
+  return String(v);
+}
+/* a name with "{key}" in it: the answer in bold; not answered yet: "…" */
+function fillName(t) {
+  return esc(t || '').replace(/\{([A-Za-z0-9_]+)\}/g, function (m, k) { var v = factVal(S.facts && S.facts[k]); return v ? '<b>' + esc(v) + '</b>' : '…'; });
+}
+/* the answer an ask gave, for the cleared row: "Quit Day: Mon 4 Jan" */
+function askAnswer(a, isStart) {
+  if (!a) { return ''; }
+  var F = S.facts || {};
+  if (a.type === 'number') {
+    return (a.fields || []).map(function (f) { return [f, numAnswer(f, isStart)]; }).filter(function (x) { return x[1] != null; })
+      .map(function (x) { return esc(x[0].label) + ': ' + esc(String(x[1])) + (x[0].unit ? ' ' + esc(x[0].unit) : ''); }).join(' · ');
+  }
+  var v = factVal(F[a.key]);
+  return v ? esc(a.label || 'Answer') + ': ' + esc(v) : '';
+}
+/* a number answer: a starting quest's measure is the start of the real-life proof (a later "Measure again" moves only "now") */
+function numAnswer(f, isStart) {
+  var st = S.proof && S.proof.start, F = S.facts || {};
+  if (isStart && f.proof && st && st[f.proof] != null) { return st[f.proof]; }
+  return F[f.key] != null ? F[f.key] : null;
+}
+/* what an ask belongs to: 's:<start id>', 'q:<quest id>' or 'l:<line id>:<step id>' */
+function askTarget(t) {
+  var p = String(t).split(':'), i;
+  if (p[0] === 's') {
+    for (i = 0; i < (S.start || []).length; i++) { var s = S.start[i]; if (s.id === p[1] && s.ask) { return { ask: s.ask, name: s.name, how: s.how, exp: s.exp, gold: s.gold || 0, done: !!s.done }; } }
+  }
+  if (p[0] === 'q') { var q = Q(p[1]); if (q && q.ask) { return { ask: q.ask, name: q.name, how: q.how || '', exp: q.exp, gold: q.gold, done: !!q.done }; } }
+  if (p[0] === 'l') {
+    var L = lineDef(p[1]);
+    for (i = 0; L && i < L.steps.length; i++) {
+      var st = L.steps[i];
+      if (st.id === p[2] && st.ask) { return { ask: st.ask, name: st.name, how: st.how || '', exp: st.exp || 15, gold: st.gold == null ? 5 : st.gold, done: !!(S.lines[L.id] && S.lines[L.id].done && S.lines[L.id].done[st.id]) }; }
+    }
+  }
+  return null;
+}
+function askOpen(t) {
+  var T = askTarget(t); if (!T) { return; }
+  var a = T.ask, F = S.facts || {}, ch = T.done;
+  ASK = { t: t, a: a, change: ch, v: null, m: 0, other: '' };
+  if (a.type === 'date') {
+    ASK.lo = Rules.addDays(S.day, a.min || 0); ASK.hi = Rules.addDays(S.day, a.max == null ? 365 : a.max);
+    var cur = ch ? F[a.key] : null;
+    ASK.v = cur && cur >= ASK.lo && cur <= ASK.hi ? cur : null;
+    ASK.m = Math.max(0, tdMonthsTo(ASK.v || ASK.lo));
+  }
+  if (a.type === 'text') { ASK.v = ch ? String(F[a.key] || '') : ''; }
+  if (a.type === 'list') { var arr = ch && Array.isArray(F[a.key]) ? F[a.key].slice() : []; while (arr.length < (a.max || 3)) { arr.push(''); } ASK.v = arr; }
+  if (a.type === 'number') { ASK.v = {}; (a.fields || []).forEach(function (f) { var n = ch ? numAnswer(f, t.charAt(0) === 's') : null; ASK.v[f.key] = n != null ? String(n) : ''; }); }
+  if (a.type === 'pick') {
+    var o = Array.isArray(F[a.from]) ? F[a.from] : [];
+    ASK.v = ch ? (F[a.key] || null) : null;
+    if (ASK.v && o.indexOf(ASK.v) < 0) { ASK.other = ASK.v; ASK.v = null; }
+  }
+  drawAsk(false);
+}
+function askNum(x) { var n = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isNaN(n) || n < 0 ? null : n; }
+function askValid() {
+  if (!ASK) { return false; }
+  var a = ASK.a, v = ASK.v;
+  if (a.type === 'date') { return !!v && v >= ASK.lo && v <= ASK.hi; }
+  if (a.type === 'text') { return String(v || '').trim().length > 0; }
+  if (a.type === 'list') { return v.filter(function (x) { return String(x).trim(); }).length >= (a.need || 1); }
+  if (a.type === 'number') { return (a.fields || []).every(function (f) { return askNum(v[f.key]) !== null; }); }
+  if (a.type === 'pick') { return !!(v || String(ASK.other || '').trim()); }
+  return false;
+}
+function askCheck() { var b = document.getElementById('ask-ok'); if (b) { b.disabled = !askValid(); } }
+/* Enter: the next field, or save when the answer is complete */
+function askKey(e, i) {
+  if (e.key !== 'Enter') { return; }
+  e.preventDefault();
+  var ins = document.querySelectorAll('#sl-ov .ask-in');
+  if (ins.length && i < ins.length - 1) { ins[i + 1].focus(); return; }
+  if (askValid()) { askSave(); } else if (e.target && e.target.blur) { e.target.blur(); }
+}
+function askPick(day) { ASK.v = day; drawAsk(true); }
+function askMonth(d) { ASK.m = Math.max(Math.max(0, tdMonthsTo(ASK.lo)), Math.min(tdMonthsTo(ASK.hi), ASK.m + d)); drawAsk(true); }
+function askChoose(i) { var o = (S.facts && S.facts[ASK.a.from]) || []; ASK.v = o[i]; ASK.other = ''; drawAsk(true); }
+function askOther(v) {
+  ASK.other = v;
+  if (String(v).trim()) { ASK.v = null; var on = document.querySelectorAll('#sl-ov .ask-pick .is-on'); for (var k = 0; k < on.length; k++) { on[k].classList.remove('is-on'); } }
+  askCheck();
+}
+function drawAsk(still) {
+  var A = ASK; if (!A) { return; }
+  var T = askTarget(A.t); if (!T) { closeOv(); return; }
+  var a = A.a, F = S.facts || {}, ctl = '', i;
+  // the quest's name under the title, unless the title already says it ("FIRST MEASURE"), then how to do it
+  var same = String(T.name || '').trim().toLowerCase() === String(a.title || a.label || '').trim().toLowerCase();
+  var body = '<p class="sl-sys" style="text-align:left">' + (same ? esc(T.how || '') : fillName(T.name) + (T.how ? '<span class="ask-how">' + esc(T.how) + '</span>' : '')) + '</p>';
+  if (a.type === 'text') {
+    ctl = '<label class="hb-f">' + esc(a.label || 'Answer') + '<input class="sl-field" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="' + esc(a.placeholder || '') + '" value="' + esc(A.v || '') + '" oninput="ASK.v=this.value;askCheck()" onkeydown="askKey(event,0)"></label>';
+  }
+  if (a.type === 'list') {
+    var n = A.v.length, need = a.need || 1;
+    for (i = 0; i < n; i++) {
+      ctl += '<label class="hb-f">' + esc(a.item || a.label || 'Answer') + ' ' + (i + 1) + (i >= need ? '<small>if you have one</small>' : '') +
+        '<input class="sl-field ask-in" maxlength="40" enterkeyhint="' + (i < n - 1 ? 'next' : 'done') + '" autocomplete="off" placeholder="' + esc(a.placeholder || '') + '" value="' + esc(A.v[i]) + '" oninput="ASK.v[' + i + ']=this.value;askCheck()" onkeydown="askKey(event,' + i + ')"></label>';
+    }
+  }
+  if (a.type === 'number') {
+    var fl = a.fields || [];
+    for (i = 0; i < fl.length; i++) {
+      var f = fl[i];
+      ctl += '<label class="hb-f">' + esc(f.label) + (f.unit ? '<small>' + esc(f.unit) + '</small>' : '') +
+        '<input class="sl-field ask-in" type="text" inputmode="' + (f.dec ? 'decimal' : 'numeric') + '" maxlength="8" enterkeyhint="' + (i < fl.length - 1 ? 'next' : 'done') + '" autocomplete="off" placeholder="' + (f.dec ? '0.0' : '0') + '" value="' + esc(A.v[f.key] || '') + '" oninput="ASK.v[\'' + f.key + '\']=this.value;askCheck()" onkeydown="askKey(event,' + i + ')"></label>';
+    }
+  }
+  if (a.type === 'date') {
+    var chips = '', seen = {};
+    [a.min || 0, 7, 14].forEach(function (d) {
+      var day = Rules.addDays(S.day, d);
+      if (day < A.lo || day > A.hi || seen[day]) { return; }
+      seen[day] = true;
+      chips += '<button class="hb-chip td-chip' + (A.v === day ? ' is-on' : '') + '" onclick="askPick(\'' + day + '\')">' + (d === 0 ? 'Today' : (d === 1 ? 'Tomorrow' : (d === 7 ? 'In 1 week' : (d === 14 ? 'In 2 weeks' : 'In ' + d + ' days')))) + '</button>';
+    });
+    ctl = '<div class="hb-f">' + esc(a.label || 'Day') + '<small>' + (A.lo === A.hi ? dayText(A.lo) : dayText(A.lo) + ' to ' + dayText(A.hi)) + '</small></div>' +
+      (chips ? '<div class="hb-chips">' + chips + '</div>' : '') +
+      tdCal({ m: A.m, sel: A.v, first: A.lo, last: A.hi, pick: 'askPick', month: 'askMonth' }) +
+      '<dl class="hb-sum"><dt>' + esc(a.label || 'Day') + '</dt><dd>' + (A.v ? dayText(A.v) : '&mdash;') + '</dd></dl>';
+  }
+  if (a.type === 'pick') {
+    var opts = Array.isArray(F[a.from]) ? F[a.from] : [];
+    ctl = '<div class="hb-f">' + esc(a.label || 'Pick one') + '</div><div class="sl-modes ask-pick">';
+    for (i = 0; i < opts.length; i++) { ctl += '<button class="sl-mode' + (A.v === opts[i] ? ' is-on' : '') + '" onclick="askChoose(' + i + ')"><b>' + esc(opts[i]) + '</b></button>'; }
+    ctl += '</div><label class="hb-f">Or another one<input class="sl-field" maxlength="40" enterkeyhint="done" autocomplete="off" value="' + esc(A.other || '') + '" oninput="askOther(this.value)" onkeydown="askKey(event,0)"></label>';
+  }
+  var rew = '<dl class="hb-sum"><dt>Reward</dt><dd>' + (A.change ? 'Already received' : '+' + T.exp + ' EXP' + (T.gold ? ' and +' + T.gold + ' Gold' : '')) + '</dd></dl>';
+  var note = A.change && a.type === 'date' ? '<p class="sl-foot">Steps and quests that hang on this date move with it.</p>' : '';
+  var btns = '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn ask-ok" id="ask-ok" onclick="askSave()"' + (askValid() ? '' : ' disabled') + '>' + (A.change ? 'Save' : 'Set and clear') + '</button></div>';
+  sheet(esc(String(a.title || a.label || 'Answer').toUpperCase()), body + ctl + rew + note + btns, still);
+}
+/* save the answer; the first time it also clears the quest (with its reward), a change only updates the answer */
+function askSave() {
+  if (!ASK || !askValid()) { return; }
+  var A = ASK, a = A.a, p = String(A.t).split(':');
+  S.facts = S.facts || {};
+  if (a.type === 'date') { S.facts[a.key] = A.v; }
+  if (a.type === 'text') { S.facts[a.key] = String(A.v).trim(); }
+  if (a.type === 'list') { S.facts[a.key] = A.v.map(function (x) { return String(x).trim(); }).filter(Boolean); }
+  if (a.type === 'pick') { S.facts[a.key] = String(A.other || '').trim() || A.v; }
+  if (a.type === 'number') {
+    (a.fields || []).forEach(function (f) {
+      var n = askNum(A.v[f.key]); n = f.dec ? Math.round(n * 100) / 100 : Math.round(n);
+      S.facts[f.key] = n;
+      if (f.proof) {
+        // real-life proof: the first number is the start (a change of the First Measure moves the start too), the latest is "now"
+        S.proof = S.proof || { start: {}, days: {} }; S.proof.start = S.proof.start || {};
+        if (S.proof.start[f.proof] == null || (A.change && p[0] === 's')) { S.proof.start[f.proof] = n; }
+        S.proof[f.proof] = n;
+      }
+    });
+  }
+  ASK = null; closeOv();
+  Rules.refresh(PLAN, S, S.day);
+  if (A.change) { render(); toast('SAVED'); return; }
+  if (p[0] === 's') { startDone(p[1]); }
+  if (p[0] === 'q') { complete(Q(p[1])); }
+  if (p[0] === 'l') { stepDone(p[1]); }
+}
+
+/* quest lines */
+function lineDef(id) { var ls = Rules.linesOf(PLAN, S); for (var i = 0; i < ls.length; i++) { if (ls[i].id === id) { return ls[i]; } } return null; }
+function lineName(L) { return L.hidden ? qName({ id: L.id, hidden: true, cover: L.cover, name: '' }) : esc(L.name); }
+/* a hidden project's step: "Step 2 of 4" until the PIN is open, then its real name from this phone */
+function stepName(L, i) {
+  if (!L.hidden) { return fillName(L.steps[i].name); }
+  var rn = S.pinOpen ? Store.priv.names[L.id + '.' + (i + 1)] : '';
+  return rn ? esc(rn) : 'Step ' + (i + 1) + ' of ' + L.steps.length;
+}
+function nextWhen(L, x) {
+  var s = x.step;
+  if (s.on) { var f = S.facts && S.facts[s.on]; return f ? dayText(Rules.addDays(f, s.offset || 0)) : 'on the day you pick'; }
+  var g = s.gap == null ? 2 : s.gap;
+  return g === 0 ? 'right after step ' + x.i : (g === 1 ? 'the day after step ' + x.i : g + ' days after step ' + x.i);
+}
+function stepRow(L, r) {
+  var s = L.steps[r.cur], a = s.ask, how, btn;
+  if (L.hidden) { how = S.pinOpen ? 'Tap when it is done.' : 'Open the lock to see the step.'; }
+  else { how = esc(s.how || 'Tap when it is done.'); }
+  // a later step open for 3 days or more: a calm note (step 1 is open from the start, it has no "since")
+  if (r.cur > 0 && r.opens && Rules.daysBetween(r.opens, S.day) >= 3) { how += ' Open since ' + dayText(r.opens) + ': a late step costs nothing.'; }
+  btn = a ? '<button class="sl-btn sl-btn-sm" onclick="askOpen(\'l:' + L.id + ':' + s.id + '\')">' + ASK_BTN[a.type] + '</button>'
+    : '<button class="sl-btn sl-btn-sm" onclick="stepDone(\'' + L.id + '\')">Done</button>';
+  return '<div class="sl-q ql-step"><div class="sl-q-top"><span class="sl-q-name">' + stepName(L, r.cur) + '</span>' + (r.isNew ? '<span class="ql-new">NEW</span>' : '') + '</div>' +
+    '<div class="sl-q-meta"><span class="sl-kind">STEP ' + (r.cur + 1) + '</span>' + (a ? '<span class="sl-kind">' + ASK_TAG[a.type] + '</span>' : '') +
+    '<span>+' + (s.exp || 15) + ' EXP · ' + (s.stat || L.stat) + '</span><span class="sl-gold">+' + (s.gold == null ? 5 : s.gold) + ' G</span></div>' +
+    '<div class="sl-q-ctrl"><span class="sl-src">' + how + '</span>' + btn + '</div></div>';
+}
+/* the answers given in a line so far, each with Change */
+function lineAnswers(L) {
+  if (L.hidden) { return ''; }
+  var done = (S.lines[L.id] && S.lines[L.id].done) || {}, out = '';
+  for (var i = 0; i < L.steps.length; i++) {
+    var s = L.steps[i];
+    if (!done[s.id] || !s.ask) { continue; }
+    var an = askAnswer(s.ask);
+    if (an) { out += '<div class="ql-ans"><span class="sl-src is-ok">' + an + '</span><button class="sl-link" onclick="askOpen(\'l:' + L.id + ':' + s.id + '\')">Change</button></div>'; }
+  }
+  return out;
+}
+function lineBlock(L, r) {
+  var bar = '', body, nx = '';
+  for (var k = 0; k < r.total; k++) { bar += '<i class="' + (k < r.n ? 'is-on' : (k === r.cur && r.open ? 'is-cur' : '')) + '"></i>'; }
+  var head = '<div class="ql-head"><span class="ql-name">' + lineName(L) + '</span><span class="sl-q-prog">[' + r.n + '/' + r.total + ']</span></div>' +
+    '<div class="sl-q-meta">' + (L.hidden ? '<span class="sl-kind is-lock">' + IC.lock + 'HIDDEN</span>' : '') + '<span class="sl-kind">CHAIN</span><span>' + L.stat + '</span>' +
+    '<span>' + (r.complete ? 'All ' + r.total + ' steps done' : 'Step ' + (r.cur + 1) + ' of ' + r.total) + '</span></div><div class="hb-steps ql-bar">' + bar + '</div>';
+  if (r.complete) {
+    body = '<div class="ql-done"><span class="sl-clear">CLEAR</span><span class="sl-src is-ok">Line complete · chest received</span></div>';
+  } else if (r.open) {
+    body = stepRow(L, r);
+    var list = Rules.lineNext(L, S, r, S.day, 2);
+    for (var j = 0; j < list.length; j++) { nx += '<div class="qs-later-r"><span>' + stepName(L, list[j].i) + '</span><small>' + nextWhen(L, list[j]) + '</small></div>'; }
+    var more = r.total - r.cur - 1 - list.length;
+    if (more > 0) { nx += '<div class="qs-later-r"><span>+' + more + ' more</span><small></small></div>'; }
+    if (nx) { nx = '<div class="qs-later ql-next"><span class="sl-label">Next</span>' + nx + '</div>'; }
+  } else {
+    // waiting: a calm line, no clock
+    body = '<div class="sl-empty ql-wait"><b>' + (r.opens ? 'Next step ' + (r.wait === 1 ? 'tomorrow' : 'in ' + r.wait + ' days') : 'Waiting for an answer') + '</b>' +
+      '<span>' + stepName(L, r.cur) + (r.opens ? ' · opens ' + dayText(r.opens) : '') + '</span></div>';
+  }
+  return '<div class="ql-line">' + head + body + lineAnswers(L) + nx + '</div>';
+}
+function linesView() {
+  var ls = Rules.linesOf(PLAN, S), h = '';
+  for (var i = 0; i < ls.length; i++) {
+    var r = Rules.lineState(ls[i], S, S.day);
+    if (r.complete && r.doneDay !== S.day) { continue; }   // a finished line shows only on the day it was finished
+    h += lineBlock(ls[i], r);
+  }
+  if (!h) { return ''; }
+  return '<section class="sl-win" id="ql-win"><div class="sl-win-title">QUEST LINES</div>' + h +
+    '<div class="sl-foot">Steps open one at a time, a few days apart, and each line ends with a chest. Not part of the streak or Hard Mode: a late step costs nothing.</div></section>';
+}
+/* the open step of a line is done (no ask, or its answer was just saved) */
+function stepDone(lineId) {
+  var r = Rules.doStep(PLAN, S, lineId, S.day);
+  if (!r) { return; }
+  S.gold += r.gold;
+  toast('+' + r.exp + ' EXP · +' + r.gold + ' GOLD');
+  gain(r.exp, r.stat);
+  if (r.complete) { setTimeout(function () { toast('QUEST LINE COMPLETE · CHEST'); }, 1800); }
+  Rules.refresh(PLAN, S, S.day);
+  render();
+}
+/* steps that opened today and are not done: a dot on the Quests tab, and a toast once */
+function newSteps() {
+  if (!S || !S.day) { return []; }
+  return Rules.linesOf(PLAN, S).map(function (L) { var r = Rules.lineState(L, S, S.day); return r.isNew ? { L: L, r: r } : null; }).filter(Boolean);
+}
+function announceSteps(list) {
+  list.forEach(function (x) {
+    var k = x.L.id + ':' + x.r.cur + ':' + S.day;
+    if (SEEN_NEW[k]) { return; }
+    SEEN_NEW[k] = true;
+    setTimeout(function () { toast('NEW STEP · ' + esc(String(x.L.hidden ? x.L.cover : x.L.name).toUpperCase())); }, 2600);
+  });
+}
+/* remove a hidden quest or project (PIN open): its clean days, steps and real names go too; EXP and gold stay */
+function removeAsk(id) {
+  var c = null; (S.custom || []).forEach(function (x) { if (x.id === id) { c = x; } });
+  if (!c) { return; }
+  sheet('REMOVE HIDDEN QUEST', '<p class="sl-sys" style="text-align:left">Remove <b>' + esc(c.cover || 'Hidden quest') + '</b>? Its clean days or steps and its real names go too. The EXP and gold you got stay.</p>' +
+    '<div class="sl-row2" style="margin-top:14px"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Keep it</button><button class="sl-btn sl-btn-red" onclick="removeHidden(\'' + id + '\')">Remove</button></div>');
+}
+function removeHidden(id) {
+  S.custom = (S.custom || []).filter(function (x) { return x.id !== id; });
+  if (S.clean) { delete S.clean[id]; }
+  if (S.lines) { delete S.lines[id]; }
+  Object.keys(Store.priv.names).forEach(function (k) { if (k === id || k.indexOf(id + '.') === 0) { delete Store.priv.names[k]; } });
+  Store.savePriv();
+  Rules.refresh(PLAN, S, S.day);
+  closeOv(); render(); toast('HIDDEN QUEST REMOVED');
+}
+
 function timerLabel(q) { return q.runAt ? 'Pause' : (q.left < q.goal ? 'Resume' : 'Start'); }
 /* a timer keeps running when the app is closed: it stores when it started */
 function timerLeft(q) { return q.runAt ? Math.max(0, q.left - Math.floor((Date.now() - q.runAt) / 1000)) : q.left; }
@@ -517,7 +843,7 @@ function viewQuests() {
     var pq = S.pen || Rules.penaltyQuest(PLAN), pd = 0, gl = '';
     for (var pi = 0; pi < pq.goals.length; pi++) {
       if (pq.goals[pi].done) { pd++; }
-      gl += '<label class="ap-pen-goal"><input type="checkbox"' + (pq.goals[pi].done ? ' checked' : '') + ' onchange="penGoal(' + pi + ',this.checked)">' + esc(pq.goals[pi].name) + '</label>';
+      gl += '<button class="ap-pen-goal' + (pq.goals[pi].done ? ' is-on' : '') + '" role="checkbox" aria-checked="' + !!pq.goals[pi].done + '" onclick="penGoal(' + pi + ',' + !pq.goals[pi].done + ')"><i></i><span>' + esc(pq.goals[pi].name) + '</span></button>';
     }
     h += '<section class="sl-win is-red"><div class="sl-win-title">PENALTY QUEST</div>' +
       '<div class="sl-q is-pen" style="border-top:0;padding-top:4px"><div class="sl-q-top"><span class="sl-q-name">' + esc(pq.name) + '</span><span class="sl-q-prog" style="color:#ff9aaa">[' + pd + '/' + pq.goals.length + ']</span></div>' +
@@ -550,7 +876,7 @@ function viewQuests() {
   } else {
     h += '<div class="sl-foot">Busy day? Clear the ' + mn[1] + ' MIN goals and the streak is kept. Hard Mode is off.</div>';
   }
-  return h + '</section>' + todoView() + routinesView() + '</div>';
+  return h + '</section>' + linesView() + todoView() + routinesView() + '</div>';
 }
 
 function eqSlots(list) {
@@ -714,7 +1040,7 @@ function startDone(id) {
   var s = null, left = 0;
   for (var i = 0; i < S.start.length; i++) { if (S.start[i].id === id) { s = S.start[i]; } }
   if (!s || s.done) { return; }
-  s.done = true;
+  s.done = true; s.doneDay = S.day;   // quests can come "after" it (Rules.isDue)
   for (var j = 0; j < S.start.length; j++) { if (!S.start[j].done) { left++; } }
   if (s.gold) { S.gold += s.gold; }
   toast('+' + s.exp + ' EXP' + (s.gold ? ' · +' + s.gold + ' GOLD' : ''));
@@ -829,9 +1155,26 @@ function pinKey(k) {
 }
 
 /* hidden-quest builder: template, names, settings, check */
-function hbStart() { S.hb = { step: 1, tpl: null, real: '', cover: '', stat: 'SEN', slot: 'pm', target: '' }; drawHb(false); }
+function hbStart() { S.hb = { step: 1, tpl: null, real: '', cover: '', stat: 'SEN', slot: 'pm', target: '', steps: ['', ''], gap: '2' }; drawHb(false); }
 function hbSet(k, v) { S.hb[k] = v; drawHb(true); }
-function hbGo(d) { S.hb.step += d; drawHb(true); }
+function hbGo(d) {
+  if (d > 0 && S.hb.step === 3 && S.hb.tpl === 'project' && !hbSteps(S.hb).length) { toast('TYPE A STEP FIRST'); return; }
+  S.hb.step += d; drawHb(true);
+}
+/* project steps: the typed names, empty ones left out (they never leave this phone) */
+function hbSteps(b) { return (b.steps || []).map(function (x) { return String(x || '').trim(); }).filter(function (x) { return x; }); }
+function hbAddStep() {
+  if (S.hb.steps.length >= 8) { return; }
+  S.hb.steps.push(''); drawHb(true);
+  var f = document.querySelectorAll('.hb-step'); if (f.length) { f[f.length - 1].focus(); }
+}
+/* Enter in a step field: on to the next field, or a new one after the last typed step */
+function hbStepKey(e, i) {
+  if (e.key !== 'Enter') { return; }
+  e.preventDefault();
+  var f = document.querySelectorAll('.hb-step');
+  if (i + 1 < f.length) { f[i + 1].focus(); } else if (String(S.hb.steps[i] || '').trim() && S.hb.steps.length < 8) { hbAddStep(); } else { e.target.blur(); }
+}
 function hbChips(key, list) {
   var h = '<div class="hb-chips">';
   for (var i = 0; i < list.length; i++) {
@@ -866,12 +1209,32 @@ function drawHb(still) {
     if (b.tpl === 'daily') { tgt = '<label class="hb-f">Tiny start<small>so small you cannot fail</small><input class="sl-field" maxlength="30" placeholder="For example: 2 minutes" value="' + esc(b.target) + '" oninput="S.hb.target=this.value"></label>'; }
     if (b.tpl === 'count') { tgt = '<label class="hb-f">Starting target<small>per day</small><input class="sl-field" type="number" inputmode="numeric" placeholder="10" value="' + esc(b.target) + '" oninput="S.hb.target=this.value"></label>'; }
     if (b.tpl === 'timer') { tgt = '<label class="hb-f">Starting minutes<small>per day</small><input class="sl-field" type="number" inputmode="numeric" placeholder="10" value="' + esc(b.target) + '" oninput="S.hb.target=this.value"></label>'; }
+    if (b.tpl === 'project') {
+      tgt = '<div class="hb-f">Steps, in order<small>only on this phone</small>';
+      for (var si = 0; si < b.steps.length; si++) {
+        tgt += '<input class="sl-field hb-step" maxlength="60" placeholder="Step ' + (si + 1) + (si === 0 ? ': for example, find out how' : '') + '" value="' + esc(b.steps[si]) + '" oninput="S.hb.steps[' + si + ']=this.value" onkeydown="hbStepKey(event,' + si + ')" enterkeyhint="' + (si < b.steps.length - 1 ? 'next' : 'done') + '" autocomplete="off">';
+      }
+      tgt += '</div>' + (b.steps.length < 8 ? '<button class="qs-add hb-addstep" onclick="hbAddStep()">+ Step</button>' : '') +
+        '<div class="hb-f">Days between steps</div>' + hbChips('gap', [['1', 'Next day'], ['2', '2 days'], ['3', '3 days'], ['7', '1 week']]);
+    }
     body = '<div class="sl-label">3 · Settings</div><div class="hb-f">Stat it trains</div>' +
       hbChips('stat', [['STR', 'STR'], ['VIT', 'VIT'], ['AGI', 'AGI'], ['INT', 'INT'], ['SEN', 'SEN']]) +
-      '<div class="hb-f">Time slot</div>' + hbChips('slot', [['am', 'Morning'], ['mid', 'Lunch'], ['pm', 'Evening']]) + tgt;
+      (b.tpl === 'project' ? '' : '<div class="hb-f">Time slot</div>' + hbChips('slot', [['am', 'Morning'], ['mid', 'Lunch'], ['pm', 'Evening']])) + tgt;
     nav = back + '<button class="sl-btn" onclick="hbGo(1)">Next</button>';
   }
-  if (b.step === 4) {
+  if (b.step === 4 && b.tpl === 'project') {
+    var ps = hbSteps(b), li = '', gn = { '1': 'the day', '2': '2 days', '3': '3 days', '7': 'a week' };
+    for (var pi = 0; pi < ps.length; pi++) { li += '<li>' + esc(ps[pi]) + '</li>'; }
+    body = '<div class="sl-label">4 · Check</div><dl class="hb-sum">' +
+      '<dt>Shows as</dt><dd>' + esc(b.cover.trim() || 'Hidden quest') + '</dd>' +
+      '<dt>Real name</dt><dd>' + esc(b.real.trim() || '(none)') + ' <span class="qs-cover">only on this phone</span></dd>' +
+      '<dt>Template</dt><dd>Project · ' + b.stat + '</dd>' +
+      '<dt>Steps</dt><dd><ol class="hb-list">' + li + '</ol><span class="qs-cover">only on this phone</span></dd>' +
+      '<dt>Timing</dt><dd>Step 1 opens today. Each next step opens ' + gn[b.gap] + ' after you clear the one before.</dd>' +
+      '<dt>Reward</dt><dd>+15 EXP and +5 Gold a step, and a chest when the last step is done</dd></dl>';
+    nav = back + '<button class="sl-btn" onclick="hbSave()">Add quest</button>';
+  }
+  if (b.step === 4 && b.tpl !== 'project') {
     var lad = '', n0v = hbStart0(b), sn = { am: 'Morning', mid: 'Lunch', pm: 'Evening' };
     for (var r = 0; r < RANKS.length; r++) {
       var v = b.tpl === 'quit' ? [3, 7, 14, 30, 66, 100][r] + ' d' : (b.tpl === 'daily' ? '+' + r : Math.round(n0v * (1 + r * 0.25)) + (b.tpl === 'timer' ? 'm' : ''));
@@ -900,11 +1263,18 @@ function hbSave() {
   if (b.tpl === 'count') { def.goal = goal; def.steps = [1, 5]; }
   if (b.tpl === 'timer') { for (var k in goal) { goal[k] = goal[k] * 60; } def.goal = goal; }
   if (b.tpl === 'daily') { def.tiny = true; }
+  /* a project: the game only gets how many steps and the days between; the step names stay on this phone */
+  var ps = b.tpl === 'project' ? hbSteps(b) : null;
+  if (ps) {
+    def = { id: id, hidden: true, cover: b.cover.trim() || 'Hidden project ' + n, tpl: 'project', kind: 'line', stat: b.stat, steps: ps.length, gap: parseInt(b.gap, 10) || 2, exp: 15, gold: 5, created: S.day };
+    ps.forEach(function (x, i) { Store.priv.names[id + '.' + (i + 1)] = x; });
+    Store.savePriv();
+  }
   S.custom = (S.custom || []).concat([def]);
   if (b.real.trim()) { Store.priv.names[id] = b.real.trim(); Store.savePriv(); }
   Rules.refresh(PLAN, S, S.day);
   S.hb = null;
-  closeOv(); S.tab = 'quests'; render(); toast('HIDDEN QUEST ADDED');
+  closeOv(); S.tab = 'quests'; render(); toast(ps ? 'HIDDEN PROJECT ADDED' : 'HIDDEN QUEST ADDED');
 }
 function nextMonday(day) { for (var i = 1; i <= 7; i++) { var d = Rules.addDays(day, i); if (Rules.weekday(d) === 1) { return d; } } return day; }
 
@@ -920,6 +1290,8 @@ function proofView() {
     { n: 'Push-ups in one set', s: st.push, v: P.push, f: String, src: 'typed in: tap Log after a test', up: true, log: 'push' },
     { n: 'Social apps a day', s: st.social, v: Rules.avg7(P.days || {}, 'social', day), f: function (y) { return y + ' min'; }, src: 'typed in, 7-day average', up: false }
   ];
+  // the 20-minute walk: when a measure asks for it (First Measure) or a number is there
+  if (st.walk != null || P.walk != null || proofAsked('walk')) { rows.splice(3, 0, { n: '20-minute walk', s: st.walk, v: P.walk, f: function (y) { return y + ' km'; }, src: 'typed in: tap Log after a test', up: true, log: 'walk' }); }
   var h = '<section class="sl-win"><div class="sl-win-title">REAL-LIFE PROOF</div><div class="pf-day">Day <b>' + dn + '</b> since the Awakening · day 1 against the last 7 days</div>';
   for (var i = 0; i < rows.length; i++) {
     var p = rows[i], has = p.s != null && p.v != null;
@@ -934,21 +1306,35 @@ function proofView() {
   }
   for (var j = 0; j < S.quests.length; j++) {
     var q = S.quests[j];
-    if (q.kind === 'quit') { h += '<div class="pf-row"><div class="pf-top"><span>' + qName(q) + '</span><span><b>' + q.clean + ' clean days</b></span></div><div class="pf-src">Hidden quest, counted on this phone</div></div>'; }
+    if (q.kind === 'quit') { h += '<div class="pf-row"><div class="pf-top"><span>' + qName(q) + '</span><span><b>' + q.clean + ' clean days</b></span></div><div class="pf-src">' + (q.hidden ? 'Hidden quest, counted on this phone' : 'Counted from ' + (q.from ? dayText(q.from) : 'your quit day')) + '</div></div>'; }
   }
   return h + '<div class="sl-stat-hint">Faint bar: day 1. Bright bar: now.</div></section>';
 }
-/* push-ups in one set: the first number typed is the start, later ones are "now" */
-function proofLog(k) {
-  sheet('PUSH-UPS IN ONE SET', '<p class="sl-sys" style="text-align:left">As many as you can in one go, with good form. The first number becomes your start.</p>' +
-    '<label class="ap-field"><input id="ap-pf" type="number" inputmode="numeric" min="0" placeholder="push-ups"></label>' +
-    '<div class="sl-row2" style="margin-top:14px"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="proofSave()">Save</button></div>');
+/* typed-in proof (push-ups in one set, the 20-minute walk): the first number typed is the start, later ones are "now" */
+var PROOF_LOG = {
+  push: { t: 'PUSH-UPS IN ONE SET', p: 'As many as you can in one go, with good form.', ph: 'push-ups', dec: false },
+  walk: { t: '20-MINUTE WALK', p: 'How far you get in 20 minutes at a brisk walk, in km.', ph: 'km', dec: true }
+};
+/* does a start quest or a quest ask for a number that feeds this proof row */
+function proofAsked(k) {
+  var defs = ((PLAN && PLAN.start) || []).concat((PLAN && PLAN.quests) || []);
+  return defs.some(function (d) { return d.ask && d.ask.type === 'number' && (d.ask.fields || []).some(function (f) { return f.proof === k; }); });
 }
-function proofSave() {
-  var v = parseInt(document.getElementById('ap-pf').value, 10);
-  if (isNaN(v) || v < 0) { toast('TYPE A NUMBER'); return; }
-  if (S.proof.start.push == null) { S.proof.start.push = v; }
-  S.proof.push = v; closeOv(); render(); toast('LOGGED');
+function proofLog(k) {
+  k = PROOF_LOG[k] ? k : 'push';
+  var L = PROOF_LOG[k];
+  sheet(L.t, '<p class="sl-sys" style="text-align:left">' + L.p + ' The first number becomes your start.</p>' +
+    '<label class="ap-field"><input id="ap-pf" type="text" inputmode="' + (L.dec ? 'decimal' : 'numeric') + '" maxlength="8" enterkeyhint="done" autocomplete="off" placeholder="' + L.ph + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();proofSave(\'' + k + '\')}"></label>' +
+    '<div class="sl-row2" style="margin-top:14px"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="proofSave(\'' + k + '\')">Save</button></div>');
+}
+function proofSave(k) {
+  k = PROOF_LOG[k] ? k : 'push';
+  var raw = String(document.getElementById('ap-pf').value || '').replace(',', '.').trim();
+  var v = PROOF_LOG[k].dec ? Math.round(parseFloat(raw) * 100) / 100 : parseInt(raw, 10);
+  if (!raw || isNaN(v) || v < 0) { toast('TYPE A NUMBER'); return; }
+  S.proof = S.proof || { start: {}, days: {} }; S.proof.start = S.proof.start || {};
+  if (S.proof.start[k] == null) { S.proof.start[k] = v; }
+  S.proof[k] = v; closeOv(); render(); toast('LOGGED');
 }
 function tapDone(id) { complete(Q(id)); }
 function cnt(id, d) {
@@ -992,11 +1378,35 @@ function logScreen(id) {
   if (isNaN(v) || v < 0) { toast('TYPE THE NUMBER FIRST'); return; }
   q.typed = v; q.failed = v > q.goal;
   if (!q.unit || q.unit === ' min') { S.proof.days[S.day] = Object.assign(S.proof.days[S.day] || {}, { social: v }); if (S.proof.start.social == null) { S.proof.start.social = v; } }
-  if (!q.failed) { complete(q); } else { render(); }
+  // typed quests pay once a day (System Audit, 23 Dec: Log, Change, Log again gave stat points each time).
+  // The reward follows the last number typed: a corrected number over the limit takes it back.
+  var paid = typedPaid();
+  if (!q.failed) {
+    if (paid[q.id]) { q.done = true; checkMin(); render(); } else { paid[q.id] = true; complete(q); }
+  } else {
+    if (paid[q.id]) { delete paid[q.id]; takeBack(q); }
+    render();
+  }
+}
+function typedPaid() {
+  if (!S.paid || S.paid.day !== S.day) { S.paid = { day: S.day, ids: {} }; }
+  return S.paid.ids;
+}
+/* the exact reverse of a quest's reward: gold, EXP (not below level start), today's EXP in the log, and the stat progress */
+function takeBack(q) {
+  S.gold = Math.max(0, S.gold - q.gold);
+  S.exp = Math.max(0, S.exp - q.exp);
+  if (S.log && S.log[S.day]) { S.log[S.day].exp = Math.max(0, (S.log[S.day].exp || 0) - q.exp); }
+  var st = q.stat && S.stats[q.stat];
+  if (st) {
+    st.xp -= q.exp * 2;
+    while (st.xp < 0 && st.v > 1) { st.xp += 100; st.v -= 1; }
+    if (st.xp < 0) { st.xp = 0; }
+  }
 }
 function retype(id) {
   var q = Q(id || 'social');
-  if (q.done) { q.done = false; S.gold = Math.max(0, S.gold - q.gold); S.exp = Math.max(0, S.exp - q.exp); }
+  q.done = false;   // the reward stays until the new number is logged (logScreen)
   q.draft = q.typed === null ? '' : String(q.typed);
   q.typed = null; q.failed = false; render();
 }
@@ -1018,6 +1428,10 @@ function applyHealth(rows) {
   var keys = Object.keys(S.proof.days).sort();
   while (keys.length > 60) { delete S.proof.days[keys.shift()]; }
   if (S.proof.start.steps == null && S.proof.days[S.day] && S.proof.days[S.day].steps) { /* the start stays what the Awakening said */ }
+  // the first Health numbers that arrive clear the starting quest "Connect Apple Health" by themselves
+  if (rows.some(function (r) { return r.steps != null || r.sleep_min != null; })) {
+    (S.start || []).forEach(function (s) { if (s.auto === 'health' && !s.done) { startDone(s.id); } });
+  }
   if (changed) { checkHealth(); }
   render();
 }
@@ -1068,7 +1482,12 @@ function claim() {
 }
 
 /* ================= overlays ================= */
-function showOv(html) { var o = document.getElementById('sl-ov'); o.innerHTML = html; o.classList.add('is-on'); }
+function showOv(html) {
+  var o = document.getElementById('sl-ov');
+  // a new window: an old toast must not float over it (the same window drawn again keeps its toast)
+  if (!o.classList.contains('is-on')) { var tt = document.getElementById('sl-toast'); if (tt) { tt.classList.remove('is-on'); } clearTimeout(toast.t); }
+  o.innerHTML = html; o.classList.add('is-on');
+}
 function closeOv() { clearInterval(cravId); var o = document.getElementById('sl-ov'); o.classList.remove('is-on'); o.innerHTML = ''; }
 // still: the same sheet drawn again (a choice inside it), so it does not slide in a second time
 function sheet(title, body, still) {
@@ -1173,7 +1592,12 @@ function askHard() {
       '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="openStreak()">Cancel</button><button class="sl-btn sl-btn-red" onclick="setHard(true)">Turn on</button></div></section></div>');
   }
 }
-function setHard(on) { S.hard = on; render(); openStreak(); toast(on ? 'HARD MODE ON' : 'HARD MODE OFF'); }
+function setHard(on) {
+  S.hard = on;
+  // off: a penalty quest already waiting goes too, with its 21:00 deadline (System Audit, 23 Dec)
+  if (!on) { S.penalty = false; S.penDone = false; S.penFor = null; S.penLate = false; S.pen = null; }
+  render(); openStreak(); toast(on ? 'HARD MODE ON' : 'HARD MODE OFF');
+}
 
 function openSync() {
   var hl = S.health, st = Store.status(), ref = Store.projectRef(), sc = Store.config.shortcut || 'Life RPG Health';
@@ -1227,8 +1651,9 @@ function openSettings() {
     '<div class="sl-setrow"><div><b>Account</b><small id="ap-acc">' + acc + '</small></div>' +
       (!DEMO && st.configured ? (st.signedIn ? '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="Store.sync(true).then(function(){openSettings()})">Sync</button>' : '<button class="sl-btn sl-btn-sm" onclick="openSignIn()">Sign in</button>') : '') + '</div>' +
     '<div class="sl-setrow"><div><b>Quest plan</b><small>' + (st.example ? 'Example quests (made up).' : 'Your plan' + (PLAN.note ? '' : '') + ' · ' + PLAN.quests.length + ' quests') + ' Comes from the online store, or load a plan file.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="pickPlan()">Load file</button></div>' +
-    '<div class="sl-setrow"><div><b>Daily reminder</b><small>[System] The Daily Quest has arrived.</small></div><input class="ap-time" type="time" value="' + esc(rm.dqAt || '07:00') + '" onchange="setRemind(\'dqAt\',this.value)"></div>' +
-    '<div class="sl-setrow"><div><b>Evening check</b><small>Only when the minimum quest is not cleared yet.</small></div><input class="ap-time" type="time" value="' + esc(rm.eveAt || '20:00') + '" onchange="setRemind(\'eveAt\',this.value)"></div>' +
+    '<div class="sl-setrow"><div><b>Daily reminder</b><small>[System] The Daily Quest has arrived.</small></div><input class="ap-time" type="time" value="' + esc(rm.dqAt || '07:00') + '" onchange="setRemind(\'dqAt\',this.value)">' + remindSw('dq') + '</div>' +
+    '<div class="sl-setrow"><div><b>Evening check</b><small>Only when the minimum quest is not cleared yet, also on a day you did not open the app.</small></div><input class="ap-time" type="time" value="' + esc(rm.eveAt || '20:00') + '" onchange="setRemind(\'eveAt\',this.value)">' + remindSw('eve') + '</div>' +
+    '<div class="sl-setrow"><div><b>Routine reminders</b><small>At each routine\'s own time, with its cover name.</small></div>' + remindSw('routines') + '</div>' +
     '<div class="sl-setrow"><div><b>Reminders on this phone</b><small id="ap-push">Checking...</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="turnOnPush()">Turn on</button></div>' +
     '<div class="sl-setrow"><div><b>See a reminder</b><small>What the lock screen shows.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="showLock()">See it</button></div>' +
     '<div class="sl-setrow"><div><b>Apple Health</b><small>Through the Shortcut · ' + (S.health.synced ? 'last sync ' + S.health.at : 'not synced today') + '</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="openSync()">Open</button></div>' +
@@ -1239,8 +1664,18 @@ function openSettings() {
     '<div class="sl-sep" style="margin:4px 0"></div>' + hardRow());
   Store.pushState().then(function (p) {
     var el = document.getElementById('ap-push'); if (!el) { return; }
-    el.textContent = p === 'on' ? 'On.' : (p === 'denied' ? 'Blocked in the iPhone settings (Notifications › Life RPG).' : (p === 'unsupported' ? 'Open Life RPG from the home-screen icon to allow reminders.' : 'Off.'));
+    var sent = st.pushAt ? ' The online store has it (sent ' + Rules.timeKey(new Date(st.pushAt)) + ').' : '';
+    el.textContent = p === 'on' ? 'On.' + sent : (p === 'denied' ? 'Blocked in the iPhone settings (Notifications › Life RPG).' : (p === 'unsupported' ? 'Open Life RPG from the home-screen icon to allow reminders.' : 'Off.'));
   });
+}
+/* on/off for each reminder (the remind function reads S.remind.dq, .eve and .routines) */
+function remindSw(k) {
+  var on = !(S.remind && S.remind[k] === false);
+  return '<button class="sl-btn sl-btn-sm' + (on ? '' : ' sl-btn-ghost') + '" role="switch" aria-checked="' + on + '" aria-label="' + k + ' reminder" onclick="setRemindOn(\'' + k + '\',' + !on + ')">' + (on ? 'On' : 'Off') + '</button>';
+}
+function setRemindOn(k, on) {
+  if (['dq', 'eve', 'routines'].indexOf(k) < 0) { return; }
+  S.remind = S.remind || {}; S.remind[k] = !!on; render(); openSettings(); toast(on ? 'REMINDER ON' : 'REMINDER OFF');
 }
 /* the look (Ember or blue): saved on this phone, then the page loads again with it (the 3D scene reads it at start) */
 function setLook(k) {
@@ -1255,15 +1690,39 @@ function setRemind(k, v) { if (!/^\d{2}:\d{2}$/.test(v)) { return; } S.remind = 
 function turnOnPush() {
   Store.enablePush().then(function () { toast('REMINDERS ON'); openSettings(); }, function (e) { var el = document.getElementById('ap-push'); if (el) { el.textContent = e.message; } });
 }
+/* the link is copied and pasted, never opened: on the iPhone it opens Safari, which signs in there and uses the link up
+   (System Audit, 23 Dec: the old text said "Open the sign-in link") */
+var SIGNIN_HOW = 'Press and hold the sign-in link, choose <b>Copy</b>, and paste it here.<br><b>Do not open the link:</b> on the iPhone it opens Safari, which uses it up.';
+var SIGNIN_BOX = '<label class="ap-field"><textarea id="ap-link" placeholder="https://...token_hash=..."></textarea></label><div class="ap-msg" id="ap-sm"></div>';
 function openSignIn() {
-  sheet('SIGN IN', '<p class="sl-sys" style="text-align:left">Open the sign-in link you got, or press and hold it, choose <b>Copy Link</b>, and paste it here. (On the iPhone a link opens Safari, not the home-screen app.)</p>' +
-    '<label class="ap-field"><textarea id="ap-link" placeholder="https://...token_hash=..."></textarea></label><div class="ap-msg" id="ap-sm"></div>' +
-    '<div class="sl-row2" style="margin-top:12px"><button class="sl-btn sl-btn-ghost" onclick="openSettings()">Back</button><button class="sl-btn" onclick="doSignIn()">Sign in</button></div>');
+  sheet('SIGN IN', '<p class="sl-sys" style="text-align:left">' + SIGNIN_HOW + '</p>' + SIGNIN_BOX +
+    '<div class="sl-row2" style="margin-top:12px"><button class="sl-btn sl-btn-ghost" onclick="signInBack()">Back</button><button class="sl-btn" onclick="doSignIn()">Sign in</button></div>');
 }
+function signInBack() { if (S && S.day) { openSettings(); } else { closeOv(); } }
+var awkIn = false;
 function doSignIn() {
   var m = document.getElementById('ap-sm'); m.textContent = 'Signing in...'; m.className = 'ap-msg';
-  Store.signInWithLink(document.getElementById('ap-link').value).then(function () { toast('SIGNED IN'); openSettings(); },
-    function (e) { m.textContent = e.message; m.className = 'ap-msg is-bad'; });
+  Store.signInWithLink(document.getElementById('ap-link').value).then(function () {
+    if (awkIn) {
+      // from the first Awakening screen: his game came from the online store (the Awakening is gone), or there is none yet
+      awkIn = false;
+      if (awk) { drawAwk(); toast('SIGNED IN · NO GAME ONLINE YET: CARRY ON'); } else { toast('SIGNED IN · YOUR GAME IS LOADED'); }
+      return;
+    }
+    toast('SIGNED IN');
+    if (S && S.day) { openSettings(); } else { closeOv(); }
+  }, function (e) { m.textContent = e.message; m.className = 'ap-msg is-bad'; });
+}
+/* first open, not signed in (System Audit, 23 Dec): sign in before a new hunter is made, so a new install loads his real game.
+   The sign-in screen is drawn in the Awakening's own place (an overlay would sit behind it). */
+function awkSignInLink() {
+  if (DEMO || !Store.configured() || Store.status().signedIn || (awk && awk.edit)) { return ''; }
+  return '<button class="sl-link" style="align-self:center;margin-top:12px" onclick="awkSignIn()">Played before? Sign in first</button>';
+}
+function awkSignIn() {
+  awkIn = true;
+  document.getElementById('sl-awk-host').innerHTML = '<div class="sl-awk"><div class="sl-awk-body"><h2>SIGN IN</h2><p class="sl-sys">' + SIGNIN_HOW + '</p>' + SIGNIN_BOX + '</div>' +
+    '<div class="sl-awk-nav"><button class="sl-btn sl-btn-ghost" onclick="awkIn=false;drawAwk()">Back</button><button class="sl-btn" onclick="doSignIn()">Sign in</button></div></div>';
 }
 /* a plan file (plan.json), for example before the online store exists */
 function pickPlan() {
@@ -1316,11 +1775,11 @@ function drawAwk() {
   if (a.step === 0) {
     b = '<section class="sl-win"><div class="sl-win-title">NOTIFICATION</div><div class="sl-big" style="font-size:28px">AWAKENING</div>' +
       '<p class="sl-sys" style="font-size:15px">[You have qualified to become a <b>Player</b>.]<br><br>The System will give you a Daily Quest each day. Clear it to gain EXP, Gold and chests.<br><br>Will you accept?</p></section>';
-    nav = '<div class="sl-awk-nav is-one"><button class="sl-btn sl-btn-wide" onclick="awkGo(1)">Accept</button></div>';
+    nav = '<div class="sl-awk-nav is-one"><button class="sl-btn sl-btn-wide" onclick="awkGo(1)">Accept</button></div>' + awkSignInLink();
   }
   if (a.step === 1) {
     b = '<h2>YOUR NAME</h2><p class="sl-sys">The name the System calls you.</p>' +
-      '<input class="sl-field" maxlength="16" placeholder="Hunter name" value="' + esc(a.name) + '" oninput="awk.name=this.value" autocomplete="off">';
+      '<input class="sl-field" maxlength="16" placeholder="Hunter name" value="' + esc(a.name) + '" oninput="awk.name=this.value" autocomplete="off" enterkeyhint="next" onkeydown="if(event.key===\'Enter\'){event.preventDefault();awkName()}">';
     nav = '<div class="sl-awk-nav">' + back + '<button class="sl-btn" onclick="awkName()">Next</button></div>';
   }
   if (a.step === 2) {
@@ -1391,7 +1850,7 @@ var JUMPS = [
   ['Status: 3 points to assign', function () { reset(); S.points = 3; go('status'); }],
   ['Daily Quest', function () { reset(); go('quests'); }],
   ['Real-life proof (Status)', function () { reset(); go('status'); var v = document.getElementById('sl-view'); v.scrollTop = 300; }],
-  ['Starting quests (first days)', function () { reset(); for (var i = 1; i < S.start.length; i++) { S.start[i].done = false; } go('quests'); }],
+  ['Starting quests (first days)', function () { reset(); for (var i = 1; i < S.start.length; i++) { S.start[i].done = false; } Rules.refresh(PLAN, S, S.day); go('quests'); }],
   ['Minimum quest cleared', function () { reset(); S.exp = 0; go('quests'); Q('x-push').val = Q('x-push').goal; complete(Q('x-push')); complete(Q('x-read')); S.health.steps = 8200; checkHealth(); }],
   ['All goals cleared: claim', function () { reset(); allDone(); checkMin(); go('quests'); }],
   ['Craving timer', function () { reset(); go('quests'); craving('h1'); }],
@@ -1420,6 +1879,12 @@ var JUMPS = [
   ['Health not synced', function () { reset(); S.health.synced = false; Q('x-sleep').done = false; go('quests'); }],
   ['Screen Time over limit', function () { reset(); var q = Q('x-social'); q.typed = q.goal + 10; q.failed = true; go('quests'); }],
   ['System reminder', function () { reset(); go('quests'); showLock(); }],
+  // asks and quest lines (job 113 tweaks)
+  ['Starting quest: First Measure', function () { reset(); S.start.forEach(function (s) { if (s.ask) { s.done = false; } }); Rules.refresh(PLAN, S, S.day); go('quests'); var a = S.start.filter(function (s) { return s.ask; })[0]; if (a) { askOpen('s:' + a.id); } }],
+  ['Quest lines', function () { reset(); go('quests'); var v = document.getElementById('sl-view'), w = document.getElementById('ql-win'); if (w) { v.scrollTop = w.offsetTop - 20; } }],
+  ['Quest line: choose from the list', function () { reset(); go('quests'); askOpen('l:x-l1:compare'); }],
+  ['Quest line: pick a date', function () { reset(); S.lines['x-l1'].done = { scout: Rules.addDays(S.day, -4), compare: Rules.addDays(S.day, -2) }; S.facts.club = 'Parkrun Crew'; go('quests'); askOpen('l:x-l1:join'); }],
+  ['Hidden project: type the steps', function () { reset(); go('quests'); hbStart(); S.hb.tpl = 'project'; S.hb.cover = 'Project Atlas'; S.hb.steps = ['Find a teacher', 'Book a first lesson', '']; S.hb.step = 3; drawHb(false); }],
   ['Settings', function () { reset(); go('status'); openSettings(); }]
 ];
 function reset() { clearInterval(timerId); timerId = null; clearInterval(fitId); fitId = null; var keep = { name: S.name, look: S.look, goal: S.goal }; initState(); S.name = keep.name; S.look = keep.look; S.goal = keep.goal; document.getElementById('sl-awk-host').innerHTML = ''; closeOv(); }
@@ -1468,6 +1933,18 @@ function openTab() {
   var t = new URLSearchParams(location.search).get('tab');
   if (t && ['status', 'quests', 'inv', 'shop'].indexOf(t) >= 0 && S) { go(t); }
 }
+/* the start-up rollover's news of this phone's own copy, shown once the first sync did not bring a newer game (or after 6 s) */
+var startEv = null;
+function showStartEv() {
+  var ev = startEv; startEv = null;
+  if (!ev || !S || !S.day) { return; }
+  if (ev.penalty && S.penalty && !S.penDone) { showPenalty(false); } else if (ev.streakLost) { toast('STREAK LOST · START AGAIN TODAY'); }
+}
+function sinceText(iso) {
+  var d = Rules.dayKey(new Date(iso));
+  if (d === Rules.dayKey()) { return Rules.timeKey(new Date(iso)); }
+  var p = d.split('-'); return (+p[2]) + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+p[1] - 1];
+}
 function startApp() {
   if (DEMO) {
     document.body.classList.add('is-demo');
@@ -1477,10 +1954,12 @@ function startApp() {
     S = Store.load();
     if (S && S.day) {
       settle();
-      var ev = Rules.rollover(PLAN, S, Rules.dayKey());
+      startEv = Rules.rollover(PLAN, S, Rules.dayKey());
       Rules.refresh(PLAN, S, S.day);
       render(); ensureTick(); openTab();
-      if (ev.penalty) { showPenalty(false); } else if (ev.streakLost) { toast('STREAK LOST · START AGAIN TODAY'); }
+      // signed in with signal: the online store may hold a newer game (another device, a copy in Safari). Its news counts,
+      // not this copy's, so this copy's "streak lost" or penalty waits for the first sync (System Audit, 23 Dec)
+      if (Store.status().signedIn && navigator.onLine !== false) { setTimeout(showStartEv, 6000); } else { showStartEv(); }
     } else {
       S = null;
       startAwk();
@@ -1500,13 +1979,17 @@ function startApp() {
       if (S && S.day) { Rules.refresh(PLAN, S, S.day); render(); }
     }
     if (type === 'state' && data && data.day) {
-      // a newer game came from the online store (a new phone, or the app installed again)
+      // the online store had a game this phone had not seen (another device, Safari, a new install): it replaces this copy
       var tab = S ? S.tab : 'status';
+      startEv = null;
       S = data; settle(); S.tab = tab;
       if (awk && !awk.edit) { awk = null; drawAwk(); }
+      if (document.querySelector('#sl-ov .is-red')) { closeOv(); }   // a penalty shown from the old copy
       newDay(false); Rules.refresh(PLAN, S, S.day); render(); ensureTick();
-      toast('GAME LOADED FROM THE ONLINE STORE');
+      var ll = Store.lastLoad();
+      toast(ll && ll.dropped ? 'NEWER GAME LOADED · CHANGES MADE ONLY ON THIS PHONE' + (ll.since ? ' SINCE ' + sinceText(ll.since) : '') + ' WERE DROPPED' : 'GAME LOADED FROM THE ONLINE STORE');
     }
+    if (type === 'sync' && startEv) { showStartEv(); }
     if (type === 'health') { applyHealth(data); }
     if (type === 'auth' || type === 'sync') {
       // redraw for the banner, but never while something is being typed
@@ -1519,6 +2002,7 @@ function startApp() {
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.tab && S) { go(e.data.tab); }
+      if (e.data && e.data.resub) { Store.resendPush(true); }   // the push subscription changed: send the new one
     });
   }
   Store.fromUrl().then(function () { return Store.sync(); });

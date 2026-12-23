@@ -53,6 +53,15 @@ const ok = (c, name, got) => { if (c) { pass++; console.log('PASS ' + name); } e
     ok(Array.isArray(other.body) && other.body.length === 0, 'another login sees nothing');
     const steal = await call('POST', '/rest/v1/saves', { token: tb, prefer: 'resolution=merge-duplicates', body: { user_id: A.id, data: {} } });
     ok(steal.status === 403, 'another login cannot write my row', steal.status);
+    // the rules of 0002_save_safety.sql: nothing sets the hunter back, even with a newer time stamp
+    const B0 = await call('POST', '/rest/v1/saves', { token: tb, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 5, created: '2026-12-20' }, updated_at: new Date(Date.now() - 30e3).toISOString() } });
+    ok(B0.status === 201 && B0.body.length === 1, 'save at level 5', B0.body);
+    const lower = await call('POST', '/rest/v1/saves', { token: tb, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 4, created: '2026-12-20' }, updated_at: new Date(Date.now() - 20e3).toISOString() } });
+    ok(lower.status === 201 && lower.body.length === 0, 'a newer save with a lower level is skipped', lower.body);
+    const younger = await call('POST', '/rest/v1/saves', { token: tb, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 6, created: '2026-12-23' }, updated_at: new Date(Date.now() - 10e3).toISOString() } });
+    ok(younger.status === 201 && younger.body.length === 0, 'a newer save of a younger hunter (a new Awakening) is skipped', younger.body);
+    const higher = await call('POST', '/rest/v1/saves', { token: tb, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 6, created: '2026-12-20' }, updated_at: new Date(Date.now() - 5e3).toISOString() } });
+    ok(higher.status === 201 && higher.body.length === 1 && s.db.saves.get(B.id).data.level === 6, 'a newer save further on is taken', higher.body);
     const anonR = await call('GET', '/rest/v1/saves?select=*');
     ok(Array.isArray(anonR.body) && anonR.body.length === 0, 'anon reads nothing');
     const anonW = await call('POST', '/rest/v1/saves', { body: { data: {} } });
@@ -76,6 +85,9 @@ const ok = (c, name, got) => { if (c) { pass++; console.log('PASS ' + name); } e
     ok(ph2.status === 200, 'a second post');
     const hr = await call('GET', '/rest/v1/health?select=*&day=gte.' + today + '&order=day.asc', { token: ta });
     ok(hr.body.length === 1 && hr.body[0].steps === 6100 && hr.body[0].sleep_min === 430 && hr.body[0].mindful_min === 5 && hr.body[0].workout_min === null, 'nulls keep the old numbers', hr.body);
+    await call('POST', '/rest/v1/rpc/post_health', { body: { key, day: today, steps: 3000, sleep_min: 400 } });
+    const hr2 = await call('GET', '/rest/v1/health?select=*&day=gte.' + today, { token: ta });
+    ok(hr2.body[0].steps === 6100 && hr2.body[0].sleep_min === 400, 'fewer steps later the same day keep the higher number; sleep is replaced', hr2.body);
     ok((await call('GET', '/rest/v1/health?select=*', { token: tb })).body.length === 0, 'another login sees no Health');
     ok((await call('POST', '/rest/v1/rpc/post_health', { body: { key: 'wrong-key-wrong-key', day: today, steps: 1 } })).status === 400, 'a wrong key is refused');
     ok((await call('POST', '/rest/v1/rpc/post_health', { body: { key, day: '2020-01-01', steps: 1 } })).status === 400, 'an old day is refused');
@@ -101,6 +113,9 @@ const ok = (c, name, got) => { if (c) { pass++; console.log('PASS ' + name); } e
     ok((await call('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: ra } })).status === 400, 'an old refresh token works once');
     ta = rf.body.access_token; ra = rf.body.refresh_token;
     ok((await call('GET', '/rest/v1/saves?select=*', { token: ta })).status === 200, 'the new token works');
+    const tbRf = vb.body.refresh_token;
+    s.db.end(B.id);
+    ok((await call('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: tbRf } })).status === 400, 'a login that ended: refresh is refused');
     s.db.busy = true;
     ok((await call('GET', '/rest/v1/saves?select=*', { token: ta })).status === 503, 'busy: 503');
     s.db.busy = false; s.db.offline = true;
@@ -134,7 +149,10 @@ const ok = (c, name, got) => { if (c) { pass++; console.log('PASS ' + name); } e
   const ev = dueFor('u', base, at('2026-12-28', '12:00').toISOString(), at('2026-12-28', '20:10'))[0];
   ok(ev.body === '[System] Minimum quest not cleared. 4 hours left.', 'evening text', ev.body);
   ok(keys(dueFor('u', Object.assign({}, base, { log: { '2026-12-28': { min: true } } }), at('2026-12-28', '12:00').toISOString(), at('2026-12-28', '20:10'))) === '', 'minimum cleared: no evening check');
-  ok(keys(dueFor('u', base, at('2026-12-27', '12:00').toISOString(), at('2026-12-28', '20:10'))) === '', 'not saved today: no evening check (the save does not know today)');
+  ok(keys(dueFor('u', base, at('2026-12-27', '12:00').toISOString(), at('2026-12-28', '20:10'))) === 'eve', 'the app not opened today: the evening check still comes (System Audit, 23 Dec)');
+  ok(keys(dueFor('u', Object.assign({}, base, { remind: { eveAt: '23:50' }, routines: [] }), null, at('2026-12-29', '00:10'))) === '', 'no evening check after midnight for the day before');
+  ok(keys(dueFor('u', Object.assign({}, base, { remind: { eve: false } }), null, at('2026-12-28', '20:10'))) === '', 'evening check switched off: nothing');
+  ok(keys(dueFor('u', Object.assign({}, base, { remind: { routines: false } }), null, at('2026-12-28', '21:35'))) === '', 'routine reminders switched off: nothing');
   ok(keys(dueFor('u', base, null, at('2026-12-28', '21:35'))) === 'rt:r1', '21:35: the nightly routine');
   ok(dueFor('u', base, null, at('2026-12-28', '21:35'))[0].body === '[System] Routine: Night routine', 'routine text has the cover name only');
   const done = Object.assign({}, base, { routines: [Object.assign({}, base.routines[0], { done: true })] });

@@ -234,6 +234,8 @@ app.whenReady().then(async () => {
     await until('window.S && S.day && document.documentElement.getAttribute("data-th") === "ember"', 6000, 'back to ember');
     await win.webContents.insertCSS(STILL);
     ok(await js('document.documentElement.getAttribute("data-th") === "ember"'), 'Look: back to Ember');
+    // the switch reloads the page; a reload while the 3D hunter is still loading cuts its texture load short (nothing shows)
+    errors = errors.filter(x => !/GLTFLoader: Couldn't load texture blob:/.test(x));
     noErrors('look switch');
 
     // to-dos: today, tomorrow, a picked date, a late one, remove, and a new day
@@ -282,7 +284,12 @@ app.whenReady().then(async () => {
       ok(r.n > 5 && r.ids.indexOf('x-push') < 0, 'real plan loaded: ' + r.n + ' quests today', r.ids);
       ok(!r.banner, 'real plan: the example banner is gone');
       await js('go("quests")'); await shot('plan-quests');
-      await js('go("status")'); await shot('plan-status');
+      const rl = await js('({lines: document.querySelectorAll("#ql-win .ql-line").length, want: (PLAN.lines||[]).length + S.custom.filter(function(c){return c.kind==="line"}).length})');
+      ok(rl.lines === rl.want && rl.want > 0, 'real plan: a block for each quest line', rl);
+      await js('var v=document.getElementById("sl-view"), w=document.getElementById("ql-win"); if (w) { v.scrollTop = w.offsetTop - 20; }'); await shot('plan-quest-lines');
+      await js('go("status")'); await wait(300);
+      ok(await js('!proofAsked("walk") || /20-minute walk/.test(document.getElementById("sl-view").innerText)'), 'real plan: the proof panel has the 20-minute walk row when a measure asks for it');
+      await shot('plan-status');
       for (const lv of [10, 20, 35, 50, 70]) {
         await js('S.level=' + lv + '; Rules.refresh(PLAN,S,S.day); go("quests")');
         await wait(150);
@@ -318,6 +325,7 @@ app.whenReady().then(async () => {
     await js('Store.pullHealth()'); await wait(600);
     const h = await js('({steps:S.health.steps, synced:S.health.synced, done:S.quests.filter(function(q){return q.kind==="health"&&q.done}).length, all:S.quests.filter(function(q){return q.kind==="health"}).length})');
     ok(h.synced && h.steps === 15000 && h.done === h.all && h.all > 0, 'Health numbers clear the Health quests by themselves', h);
+    ok(await js('S.start.filter(function(s){return s.auto==="health"}).length > 0 && S.start.filter(function(s){return s.auto==="health"}).every(function(s){return s.done && s.doneDay === S.day})'), 'the first Health numbers tick the Health starting quest by themselves');
     noErrors('sync and Health');
     // no signal: kept on the phone, goes online later
     srv.db.offline = true;
@@ -367,6 +375,161 @@ app.whenReady().then(async () => {
     ok(missing.length === 0, 'every file the offline cache needs exists', missing);
     const ref = srv.db.log.filter(l => l.status >= 500);
     ok(ref.length === 0, 'no server errors', ref.slice(0, 3));
+
+    // ================= 5. asks, quest lines and a hidden project (job 113 tweaks, 23 Dec) =================
+    // The made-up example plan has them all: a date, a list, a pick and a number to answer, steps a few days apart,
+    // and quests that come after a line, from an answered date, or every 14 days.
+    // Days pass by moving every saved date back n days, then opening the app again (it rolls over to today).
+    const SHIFT = 'function __shift(n){var k="lrpg.t6.state",st=JSON.parse(localStorage.getItem(k)),re=/^\\d{4}-\\d{2}-\\d{2}$/,b=function(d){return typeof d==="string"&&re.test(d)?Rules.addDays(d,-n):d};' +
+      'st.day=b(st.day);st.created=b(st.created);st.hard=false;st.minKept=true;Object.keys(st.facts||{}).forEach(function(f){st.facts[f]=b(st.facts[f])});' +
+      'Object.keys(st.lines||{}).forEach(function(l){var dn=st.lines[l].done||{};Object.keys(dn).forEach(function(s){dn[s]=b(dn[s])})});Object.keys(st.last||{}).forEach(function(q){st.last[q]=b(st.last[q])});' +
+      '(st.start||[]).forEach(function(s){s.doneDay=b(s.doneDay)});(st.custom||[]).forEach(function(c){c.created=b(c.created)});localStorage.setItem(k,JSON.stringify(st));S=JSON.parse(JSON.stringify(st));}';
+    const daysPass = async n => {
+      await js(SHIFT + '__shift(' + n + ')');
+      await open(web.url + '/index.html?ns=t6&nosw=1');
+      await until('window.S && S.day === Rules.dayKey()', 6000, n + ' days later');
+      await js('closeOv(); go("quests")');
+    };
+    const qlText = () => js('(function(){var w=document.getElementById("ql-win"); return w ? w.innerText : ""})()');
+    const toLines = () => js('var v=document.getElementById("sl-view"), w=document.getElementById("ql-win"); if (w) { v.scrollTop = w.offsetTop - 20; }');
+    await open(web.url + '/index.html?ns=t6&nosw=1');
+    await until('document.querySelector("#sl-awk-host .sl-awk")', 6000, 'awakening t6');
+    await js('awk.name="Quester"; awk.goal="STR"; awkDone();');
+    await wait(400);
+    await js('S.hard = false; closeOv(); go("quests")');
+    const q_v0 = await js('document.getElementById("sl-view").innerText');
+    ok(/QUEST LINES/.test(q_v0) && /Find 2 or 3 running clubs nearby/.test(q_v0) && /Pick your reset day/.test(q_v0), 'quest lines: step 1 of each line on the Daily Quest page');
+    ok(/First Measure/.test(q_v0) && /Set up/.test(q_v0) && /AUTO/.test(q_v0), 'starting quests: First Measure asks for its number, the Health one sets itself');
+    ok(!/Run with|No sweets after dinner|Measure again/.test(q_v0), 'quests that build on others are not there on day 1');
+    await shot('q-01-day1');
+    noErrors('quest lines, day 1');
+
+    // a date: its own sheet; Set and clear stays off until a day in the allowed range is picked
+    await js('askOpen("l:x-l2:pick")');
+    const q_a1 = await js('(function(){var ds=Array.prototype.map.call(document.querySelectorAll("#sl-ov .td-day:not(:disabled)"),function(b){return (b.getAttribute("onclick").match(/\\d{4}-\\d{2}-\\d{2}/)||[])[0]}); return {title:document.querySelector("#sl-ov h3").textContent, off:document.getElementById("ask-ok").disabled, first:ds[0], last:ds[ds.length-1], lo:Rules.addDays(S.day,2), hi:Rules.addDays(S.day,14)}})()');
+    ok(q_a1.title === 'RESET DAY' && q_a1.off, 'date ask: its own sheet, Set and clear off until a day is picked', q_a1);
+    ok(q_a1.first === q_a1.lo && q_a1.last <= q_a1.hi, 'date ask: only days 2 to 14 days ahead can be picked', q_a1);
+    await shot('q-02-ask-date');
+    const q_g0 = await js('S.gold');
+    await js('Array.prototype.filter.call(document.querySelectorAll("#sl-ov .td-chip"),function(b){return /1 week/.test(b.textContent)})[0].click()');
+    ok(await js('!document.getElementById("ask-ok").disabled && ASK.v === Rules.addDays(S.day,7)'), 'date ask: In 1 week turns Set and clear on');
+    await js('document.getElementById("ask-ok").click()'); await wait(300);
+    const q_a2 = await js('({fact:S.facts.resetDay, want:Rules.addDays(S.day,7), done:S.lines["x-l2"].done.pick, day:S.day, gold:S.gold, sweets:!!Q("x-sweets"), open:!!document.querySelector("#sl-ov .sl-sheet")})');
+    ok(q_a2.fact === q_a2.want && q_a2.done === q_a2.day && q_a2.gold === q_g0 + 5 && !q_a2.open, 'Set and clear: the answer is kept, the step cleared with its reward, the sheet closed', q_a2);
+    ok(!q_a2.sweets, 'the quest that starts on the reset day is not there before it');
+    const q_t2 = await qlText();
+    ok(/Reset day: /.test(q_t2) && /Change/.test(q_t2) && /Next step tomorrow/.test(q_t2), 'the line shows the answer with Change, and waits calmly for tomorrow', q_t2);
+    await toLines(); await shot('q-03-line-waits');
+
+    // a list, then (two days later) a pick from it; a later step shows the answer in its name
+    await js('askOpen("l:x-l1:scout")');
+    ok(await js('document.querySelectorAll("#sl-ov .ask-in").length === 3 && document.getElementById("ask-ok").disabled'), 'list ask: three fields, Set and clear off while empty');
+    await js('var f=document.querySelectorAll("#sl-ov .ask-in"); ["Club North","Club South","Club East"].forEach(function(v,i){ f[i].value=v; f[i].dispatchEvent(new Event("input")); });');
+    ok(await js('!document.getElementById("ask-ok").disabled'), 'list ask: on once a name is typed');
+    await shot('q-04-ask-list');
+    await js('document.getElementById("ask-ok").click()'); await wait(300);
+    ok(await js('JSON.stringify(S.facts.clubs) === JSON.stringify(["Club North","Club South","Club East"]) && S.lines["x-l1"].done.scout === S.day'), 'list ask: the names are kept, step 1 cleared');
+    noErrors('date and list asks');
+    await daysPass(2);
+    const q_n1 = await js('(function(){var tab=Array.prototype.filter.call(document.querySelectorAll(".sl-tab"),function(b){return /quests/.test(b.getAttribute("onclick"))})[0]; return {isNew:!!document.querySelector("#ql-win .ql-new"), dot:!!(tab && tab.querySelector(".sl-tab-badge"))}})()');
+    const q_t3 = await qlText();
+    ok(q_n1.isNew && q_n1.dot && /Compare them/.test(q_t3), '2 days later: step 2 is open, NEW, with a dot on Quests', q_n1);
+    await toLines(); await shot('q-05-step-new');
+    await js('askOpen("l:x-l1:compare")');
+    ok(await js('document.querySelectorAll("#sl-ov .ask-pick .sl-mode").length === 3'), 'pick ask: the three names typed two days ago');
+    await js('document.querySelectorAll("#sl-ov .ask-pick .sl-mode")[1].click()');
+    await shot('q-06-ask-pick');
+    await js('document.getElementById("ask-ok").click()'); await wait(300);
+    const q_p1 = await js('({club:S.facts.club, gold:S.gold})');
+    const q_t4 = await qlText();
+    ok(q_p1.club === 'Club South' && /Your club: Club South/.test(q_t4), 'pick ask: the choice is kept and shown', q_t4);
+    ok(/Sign up at Club South/.test(q_t4) && /Next step in 2 days/.test(q_t4), 'the next step has the answer in its name, and waits 2 days', q_t4);
+    // Change: the same sheet with the answer, Save instead of Set and clear, no second reward
+    await js('Array.prototype.filter.call(document.querySelectorAll("#ql-win .ql-ans"),function(r){return /Your club/.test(r.textContent)})[0].querySelector(".sl-link").click()');
+    const q_c1 = await js('({change:!!(ASK && ASK.change), btn:document.getElementById("ask-ok").textContent, on:(document.querySelector("#sl-ov .ask-pick .is-on")||{}).textContent})');
+    ok(q_c1.change && q_c1.btn === 'Save' && q_c1.on === 'Club South', 'Change: the sheet opens with the answer, the button says Save', q_c1);
+    await js('var o=document.querySelector("#sl-ov .ask-pick").parentNode.querySelector("label.hb-f input"); o.value="My own club"; o.dispatchEvent(new Event("input")); document.getElementById("ask-ok").click();'); await wait(300);
+    const q_c2 = await js('({club:S.facts.club, gold:S.gold, step:S.lines["x-l1"].done.compare, day:S.day})');
+    ok(q_c2.club === 'My own club' && q_c2.gold === q_p1.gold && q_c2.step === q_c2.day, 'Change: another one typed, no second reward, the step stays done', q_c2);
+    ok(/Sign up at My own club/.test(await qlText()), 'Change: the later step follows the new answer');
+    noErrors('pick and Change');
+    // two days later the step opens; a step left open for days says it costs nothing
+    await daysPass(2);
+    const q_t5 = await qlText();
+    ok(/Sign up at My own club/.test(q_t5) && /NEW/.test(q_t5), '2 days later: step 3 is open', q_t5);
+    ok(/a late step costs nothing/.test(q_t5), 'a step open for 3 days or more: a calm note, no penalty', q_t5);
+    await toLines(); await shot('q-07-late-step');
+    // the kitchen line: its last step waits for the day before the reset day; on the reset day the quest from that date comes
+    await js('stepDone("x-l2")'); await wait(200);
+    ok(/Next step in 2 days/.test(await qlText()), 'a step on an answered date (the day before): waits for it');
+    await daysPass(3);
+    ok(await js('!!Q("x-sweets") && /No sweets after dinner/.test(document.getElementById("sl-view").innerText)'), 'on the answered date the quest that starts then is on the Daily Quest');
+    ok(!(await js('S.chests.some(function(c){return /quest line/.test(c.from)})')), 'no line chest before the last step');
+    await js('stepDone("x-l2")'); await wait(300);
+    const q_t6 = await qlText();
+    ok(await js('S.chests.filter(function(c){return c.from === "the quest line Kitchen reset"}).length === 1') && /Line complete/.test(q_t6), 'the last step: line complete, a chest', q_t6);
+    await toLines(); await shot('q-08-line-complete');
+    noErrors('lines over days');
+
+    // the First Measure: the number is the start of the real-life proof; a Change of it moves the start
+    await js('askOpen("s:x-s4")');
+    await js('var f=document.querySelector("#sl-ov .ask-in"); f.value="18"; f.dispatchEvent(new Event("input"));');
+    await shot('q-09-first-measure');
+    await js('document.getElementById("ask-ok").click()'); await wait(300);
+    const q_m1 = await js('(function(){var s=S.start.filter(function(x){return x.id==="x-s4"})[0]; return {start:S.proof.start.push, now:S.proof.push, done:s.done, doneDay:s.doneDay, day:S.day, fact:S.facts.push}})()');
+    ok(q_m1.start === 18 && q_m1.now === 18 && q_m1.done && q_m1.doneDay === q_m1.day && q_m1.fact === 18, 'First Measure: its number starts the real-life proof, the quest is cleared on its day', q_m1);
+    await js('go("status")');
+    ok(await js('/Push-ups in one set/.test(document.getElementById("sl-view").innerText)'), 'the proof panel has the push-ups row');
+    await js('go("quests"); askOpen("s:x-s4"); var f=document.querySelector("#sl-ov .ask-in"); f.value="20"; f.dispatchEvent(new Event("input")); document.getElementById("ask-ok").click();'); await wait(300);
+    ok(await js('S.proof.start.push === 20 && S.proof.push === 20'), 'a Change of the First Measure moves the start');
+    // the Health starting quest ticks itself when the first numbers arrive
+    await js('applyHealth([{ day: S.day, steps: 4321, sleep_min: 420 }])'); await wait(300);
+    ok(await js('S.start.filter(function(s){return s.auto==="health"})[0].done'), 'the Health starting quest ticks itself when the first numbers arrive');
+    // 14 days after the First Measure: "Measure again" asks for the number; the start stays, "now" moves
+    await daysPass(14);
+    ok(await js('!!Q("x-again") && /Measure again/.test(document.getElementById("sl-view").innerText)'), '14 days after the First Measure: Measure again is on the Daily Quest');
+    const q_gA = await js('S.gold');
+    await js('askOpen("q:x-again"); var f=document.querySelector("#sl-ov .ask-in"); f.value="25"; f.dispatchEvent(new Event("input")); document.getElementById("ask-ok").click();'); await wait(300);
+    ok(await js('Q("x-again").done && S.proof.start.push === 20 && S.proof.push === 25') && await js('S.gold') === q_gA + 10, 'Measure again: cleared with its reward, the proof moves from 20 to 25');
+    await shot('q-10-measure-again');
+    ok(await js('!/Run with/.test(document.getElementById("sl-view").innerText) || Rules.lineState(PLAN.lines[0], S, S.day).complete'), 'a quest after a line only comes once the line is finished');
+    noErrors('measures and Health');
+
+    // a hidden project: the steps are typed on this phone and stay there; the game only knows how many
+    await js('hbStart(); S.hb.tpl="project"; S.hb.real="Secret project name"; S.hb.cover="Cover project"; S.hb.step=3; drawHb(true);');
+    await js('hbGo(1)');
+    ok(await js('S.hb.step === 3'), 'project: Next waits until a step is typed');
+    await js('var f=document.querySelectorAll("#sl-ov .hb-step"); f[0].value="Secret step one"; f[0].dispatchEvent(new Event("input")); f[1].value="Secret step two"; f[1].dispatchEvent(new Event("input"));');
+    await js('hbAddStep()');
+    await js('var f=document.querySelectorAll("#sl-ov .hb-step"); f[2].value="Secret step three"; f[2].dispatchEvent(new Event("input")); hbSet("gap","1"); Store.save(S);');
+    ok(await js('document.querySelectorAll("#sl-ov .hb-step").length === 3 && localStorage.getItem("lrpg.t6.state").indexOf("Secret") < 0'), 'project: a third step field; nothing typed is in the game save');
+    await shot('q-11-project-steps');
+    await js('hbGo(1)');
+    ok(await js('S.hb.step === 4 && /Secret step three/.test(document.getElementById("sl-ov").innerText)'), 'project: the check shows the steps');
+    await shot('q-12-project-check');
+    await js('hbSave()'); await wait(300);
+    const q_pj = await js('({save:localStorage.getItem("lrpg.t6.state"), priv:localStorage.getItem("lrpg.t6.private"), txt:document.getElementById("sl-view").innerText, def:S.custom.filter(function(c){return c.tpl==="project"})[0]})');
+    ok(q_pj.save.indexOf('Secret') < 0 && q_pj.save.indexOf('Cover project') >= 0, 'project: no real name or step in the game save, only the cover name');
+    ok(q_pj.def && q_pj.def.kind === 'line' && q_pj.def.steps === 3 && q_pj.def.gap === 1 && !q_pj.def.name, 'project: the game knows 3 steps, 1 day apart', q_pj.def);
+    ok(['Secret project name', 'Secret step one', 'Secret step two', 'Secret step three'].every(s => q_pj.priv.indexOf(s) >= 0), 'project: the real names are in the phone-only store');
+    ok(/Cover project/.test(q_pj.txt) && /Step 1 of 3/.test(q_pj.txt) && !/Secret/.test(q_pj.txt), 'project: the screen shows the cover name and "Step 1 of 3"');
+    await js('var v=document.getElementById("sl-view"), w=document.getElementById("ql-win"); if (w) { v.scrollTop = w.offsetTop - 20; }');
+    await shot('q-13-project-line');
+    // the PIN shows the real step names, and a remove link
+    await js('togglePin()'); await wait(100);
+    for (const k of '25802580') { await js('pinKey("' + k + '")'); await wait(80); }
+    await wait(400);
+    const q_pin = await js('({open:S.pinOpen, txt:document.getElementById("ql-win").innerText})');
+    ok(q_pin.open && /Secret step one/.test(q_pin.txt) && /Secret project name/.test(q_pin.txt) && /remove/.test(q_pin.txt), 'PIN open: the real names of the project and its step, and remove', q_pin.open);
+    await shot('q-14-project-pin');
+    await js('stepDone(S.custom.filter(function(c){return c.tpl==="project"})[0].id)'); await wait(300);
+    ok(/Next step tomorrow/.test(await qlText()) && /Secret step two/.test(await qlText()), 'project: step 1 done, step 2 opens tomorrow (1 day apart)');
+    await js('removeAsk(S.custom.filter(function(c){return c.tpl==="project"})[0].id)');
+    await js('Array.prototype.filter.call(document.querySelectorAll("#sl-ov button"),function(b){return b.textContent==="Remove"})[0].click()'); await wait(300);
+    const q_rm = await js('({c:S.custom.some(function(c){return c.tpl==="project"}), priv:localStorage.getItem("lrpg.t6.private"), save:localStorage.getItem("lrpg.t6.state")})');
+    ok(!q_rm.c && q_rm.priv.indexOf('Secret') < 0 && q_rm.save.indexOf('Cover project') < 0, 'remove: the project, its steps and its real names are gone');
+    await js('if (S.pinOpen) { togglePin(); }');
+    noErrors('hidden project');
 
     // ================= 4. side by side with the mockup =================
     if (MOCKUP) {

@@ -4,6 +4,7 @@
 | Path | What |
 |---|---|
 | `migrations/0001_liferpg.sql` | tables `saves`, `plan`, `health`, `shortcut_keys`, `push_subs`, `sent`; row level security (own rows only); newer save wins; RPCs `post_health`, `set_shortcut_key`, `ping` |
+| `migrations/0002_save_safety.sql` | (job 113 tweaks, run 23 Dec) a save with a lower level or a younger hunter is skipped; `saves_history` keeps the replaced save (one copy per 2 hours, 14 days, service key only); Health steps only go up within a day. Safe to run again |
 | `functions/remind/index.ts` | every 5 minutes (timer): works out the due reminders from each save and sends each once |
 | `functions/remind/due.ts` | the reminder rules, no imports (checked in Node by `tools/test-pretend.cjs`) |
 | `functions/_shared/push.ts` | Web Push with `npm:web-push`; removes dead phones (404/410) |
@@ -23,7 +24,8 @@ Function secrets in Supabase: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SEC
 5. `node tools/sb.cjs sql supabase/migrations/0001_liferpg.sql`
 6. `node tools/sb.cjs auth-setup` (sign-ups off; site and links point at https://tinovil.github.io/life-rpg/)
 7. `node tools/sb.cjs vapid` (put the public key in `js/config.js`), `node tools/sb.cjs secrets`, `node tools/sb.cjs deploy`
-8. `node tools/test-db.cjs`: one temporary login, removed afterwards and counted. **Only before Tino's login exists and before the timer** (step 9 could mark a reminder during the dry run).
+8. `node tools/test-db.cjs`: one temporary login, removed afterwards and counted. Before Tino's login exists. Later only with `--real-login-ok`
+   (it still writes only to the temporary login). With the timer on (step 9), a run that falls on the timer's minute can fail "marked nothing as sent"; the key is removed afterwards.
 9. `node tools/sb.cjs cron`, then after 5 minutes check the timer's answers (the command prints how).
 10. `node tools/make-link.cjs <Tino's email>`: makes his login and prints a one-time link. On the iPhone, open Life RPG from the home screen and paste the link in the sign-in box. The email stays in Supabase, not in the office.
 11. `node tools/seed-plan.cjs "..\plan.json" <Tino's email>` (the plan file next to this app folder, never inside it): prints only counts.
@@ -32,4 +34,4 @@ Function secrets in Supabase: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SEC
 
 ## Tests
 - `node tools/test-pretend.cjs`: the pretend server (what `js/store.js` calls) and the reminder rules, in memory.
-- `node tools/test-db.cjs`: the real database and the deployed function (step 8).
+- `node tools/test-db.cjs [--real-login-ok]`: the real database and the deployed function (step 8), including the rules of 0002.

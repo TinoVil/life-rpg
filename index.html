@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0705">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,6 +24,27 @@ var LOOK = (function () {
 document.documentElement.setAttribute('data-th', LOOK);
 var SYS2 = LOOK === 'ember' ? '#ffc590' : '#8fe3ff';   /* the light line colour, for icons drawn in code */
 if (LOOK === 'blue') { document.querySelector('meta[name="theme-color"]').setAttribute('content', '#04070d'); }
+</script>
+<script>
+/* an installed app, not a web page (Tino, 23 Dec: "the screen is scrollable, and sizable - dont want to zoom"):
+   a pinch or a double tap never zooms, the page sits still again after the keyboard closes, and a pressed button shows at once.
+   The CSS side is the "app feel" block in css/app.css. */
+(function () {
+  function stop(e) { e.preventDefault(); }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, stop, { passive: false }); });
+  // two fingers never pinch the page; the 3D hunter keeps his own touches (one finger turns him)
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1 && !(e.target && e.target.closest && e.target.closest('canvas'))) { e.preventDefault(); }
+  }, { passive: false });
+  // iOS shows :active only when the page listens to touches
+  document.addEventListener('touchstart', function () { }, { passive: true });
+  // iOS can leave the whole app pushed up after the keyboard closes: put it back
+  function typing(el) { return !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName); }
+  document.addEventListener('focusout', function (e) {
+    if (!typing(e.target)) { return; }
+    setTimeout(function () { if (!typing(document.activeElement)) { window.scrollTo(0, 0); } }, 80);
+  });
+})();
 </script>
 <link rel="stylesheet" href="css/look.css">
 <link rel="stylesheet" href="css/app.css">
@@ -54,8 +75,28 @@ if (LOOK === 'blue') { document.querySelector('meta[name="theme-color"]').setAtt
 <script src="js/ui.js"></script>
 <script type="module" src="js/hunter.js"></script>
 <script>
+/* the service worker (offline files, reminders). Each time the app comes back to the screen it looks for a new version.
+   When a new one has taken over, the page loads again once: while hidden, or when the app comes back, never while typing. */
 var swOk = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost');
-if (swOk && !/[?&](nosw|demo)=1/.test(location.search)) { navigator.serviceWorker.register('./sw.js').catch(function () { }); }
+if (swOk && !/[?&](nosw|demo)=1/.test(location.search)) {
+  (function () {
+    var had = !!navigator.serviceWorker.controller, fresh = false, done = false;
+    function reloadNow() {
+      var ae = document.activeElement;
+      if (!fresh || done || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { return; }
+      done = true; location.reload();
+    }
+    navigator.serviceWorker.register('./sw.js').then(function (reg) {
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { reg.update().catch(function () { }); } });
+    }).catch(function () { });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }   // the first worker of a new install: nothing old to replace
+      fresh = true;
+      if (document.visibilityState === 'hidden') { reloadNow(); }
+    });
+    document.addEventListener('visibilitychange', reloadNow);   // hidden now, or back on the screen
+  })();
+}
 </script>
 </body>
 </html>
