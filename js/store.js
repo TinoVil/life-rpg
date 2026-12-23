@@ -7,7 +7,7 @@
   var params = new URLSearchParams(location.search);
   var DEMO = params.get('demo') === '1';
   var NS = 'lrpg.' + (DEMO ? 'demo.' : (params.get('ns') ? params.get('ns') + '.' : ''));
-  var TRANSIENT = ['tab', 'eqSlot', 'eqItem', 'hb', 'pinOpen', 'pending'];
+  var TRANSIENT = ['tab', 'eqSlot', 'eqItem', 'hb', 'td', 'pinOpen', 'pending'];
   var listeners = [];
 
   var LS = {

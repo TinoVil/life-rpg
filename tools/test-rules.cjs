@@ -147,6 +147,26 @@ for (let i = 0; i < 500; i++) { const r2 = R.rollChest('A-Rank', ITEMS, null, []
 // ---- proof
 eq(R.avg7({ '2026-12-23': { steps: 100 }, '2026-12-22': { steps: 300 }, '2026-12-10': { steps: 9999 } }, 'steps', '2026-12-23'), 200, '7-day average');
 
+// ---- to-dos
+eq(R.todoState({ day: '2026-12-25', done: false }, '2026-12-23'), 'upcoming', 'to-do before its day: upcoming');
+eq(R.todoState({ day: '2026-12-23', done: false }, '2026-12-23'), 'today', 'to-do on its day: today');
+eq(R.todoState({ day: '2026-12-20', done: false }, '2026-12-23'), 'late', 'to-do after its day: late');
+eq(R.todoState({ day: '2026-12-20', done: true }, '2026-12-23'), 'done', 'done to-do');
+S = R.newHunter(EX, { name: 'TD', goal: 'INT', hard: true }, T0);
+ok(Array.isArray(S.todos) && S.tdN === 1, 'a new hunter has an empty to-do list');
+S.todos = [
+  { id: 't1', day: T0, done: true, doneDay: T0 },                // done today: gone tomorrow
+  { id: 't2', day: R.addDays(T0, -3), done: false },             // late: stays
+  { id: 't3', day: R.addDays(T0, 1), done: false },              // tomorrow: stays, becomes today
+  { id: 't4', day: R.addDays(T0, -2), done: true, doneDay: R.addDays(T0, 1) } // done tomorrow (clock): stays one more day
+];
+clearMin(S); const stk = S.streak;
+ev = R.rollover(EX, S, R.addDays(T0, 1));
+eq(S.todos.map(t => t.id).join(','), 't2,t3,t4', 'new day: done to-dos of past days go, open ones stay');
+eq(R.todoState(S.todos[1], S.day), 'today', 'tomorrow\'s to-do is today\'s side quest');
+ok(!ev.penalty && S.streak === stk, 'a late to-do costs nothing: no penalty, streak kept');
+ok(R.minState(S)[1] > 0 && S.quests.every(q => !/^t\d/.test(q.id)), 'to-dos are not quests (not in the minimum or the full clear)');
+
 // ---- the real plan (when given): every quest has a goal at every rank, ids unique, no names on routines
 if (REAL) {
   const ids = new Set();

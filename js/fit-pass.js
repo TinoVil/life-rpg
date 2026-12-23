@@ -1,4 +1,4 @@
-/* Written by tools/fitcheck.cjs on 2026-12-23T09:56:56.974Z (139 s).
+/* Written by tools/fitcheck.cjs on 2026-12-23T10:39:31.792Z (88 s).
    Every item alone and in 8 full sets, 7 poses x 4 angles.
    Limits: poke-through <= 0.5% of the item (or under 12 px), hidden behind a non-designed item <= 20% (other item < 30 mm in front), sunk into the body (body < 50 mm in front) <= 30%.
    shirt, cargo and runners are the model's own clothes: Hero.wear always shows them; their numbers are for information.

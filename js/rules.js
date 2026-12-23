@@ -137,9 +137,17 @@
     S.day = today; S.minKept = false; S.claimed = false;
     S.health = { synced: false, at: null, steps: 0, sleep: 0, workout: 0, mindful: 0 };
     S.quests = []; S.routines = [];
+    // to-dos: a done one goes away after its day; open ones stay (a late one costs nothing)
+    if (S.todos) { S.todos = S.todos.filter(function (t) { return !t.done || (t.doneDay || t.day) >= today; }); }
     refresh(plan, S, today);
     if (S.penalty) { S.pen = penaltyQuest(plan); }
     return ev;
+  }
+  /* a to-do on a day: 'upcoming' before its day, 'today' on it, 'late' after it while not done, 'done' */
+  function todoState(t, today) {
+    if (t.done) { return 'done'; }
+    if (t.day > today) { return 'upcoming'; }
+    return t.day === today ? 'today' : 'late';
   }
   /* Hard Mode: not done by 21:00 on its day, the streak goes back to 0 (no gold is taken: Tino's choice) */
   function penaltyLate(S, now) {
@@ -209,7 +217,7 @@
       streak: 0, best: 0, hard: !!a.hard, penalty: false, penDone: false, claimed: false, minKept: false,
       chests: [], opened: [], equip: Object.assign({}, EMPTY_EQ, { chest: 'shirt', legs: 'cargo', feet: 'runners' }), bag: STARTERS.slice(),
       health: { synced: false, at: null, steps: 0, sleep: 0, workout: 0, mindful: 0 },
-      quests: [], start: [], routines: [], custom: [], clean: {}, log: {},
+      quests: [], start: [], routines: [], custom: [], clean: {}, log: {}, todos: [], tdN: 1,
       proof: { start: { steps: a.steps || null, sleep: a.sleep || null, push: null, social: a.social || null }, push: null, days: {} },
       remind: { dq: true, dqAt: '07:00', eve: true, eveAt: '20:00', routines: true }
     };
@@ -229,6 +237,6 @@
     dayKey: dayKey, timeKey: timeKey, addDays: addDays, daysBetween: daysBetween, weekday: weekday, toMidnight: toMidnight,
     need: need, rankOf: rankOf, ranks: ranks, goalFor: goalFor, isDue: isDue, daysText: daysText, nextDue: nextDue,
     makeQuest: makeQuest, todayQuests: todayQuests, todayRoutines: todayRoutines, startQuests: startQuests, refresh: refresh,
-    minState: minState, logDay: logDay, rollover: rollover, penaltyLate: penaltyLate, penaltyQuest: penaltyQuest,
+    minState: minState, logDay: logDay, rollover: rollover, todoState: todoState, penaltyLate: penaltyLate, penaltyQuest: penaltyQuest,
     keepMin: keepMin, gain: gain, rollChest: rollChest, newHunter: newHunter, avg7: avg7 };
 }));

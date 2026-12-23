@@ -1,8 +1,8 @@
 /* Life RPG app layout over the mockup look (css/look.css): the app fills the phone screen;
-   on a computer it stands in the middle at phone width. */
+   on a computer it stands in the middle at phone width. Colours come from the look's variables (Ember or blue). */
 html,body{height:100%;overflow:hidden;background:#020306}
 .app{position:fixed;inset:0;display:flex;justify-content:center;
-  background:radial-gradient(1200px 700px at 70% 40%,#0b1a2e 0,#020306 70%)}
+  background:radial-gradient(1200px 700px at 70% 40%,var(--stage) 0,#020306 70%)}
 .app .mk-screen{width:100%;max-width:480px;height:100%;border-radius:0}
 .sl-view{padding-top:env(safe-area-inset-top)}
 .sl-tabs{height:calc(62px + env(safe-area-inset-bottom));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
@@ -10,21 +10,22 @@ html,body{height:100%;overflow:hidden;background:#020306}
 .sl-toast{top:calc(10px + env(safe-area-inset-top))}
 body:not(.is-demo) .mk-demo-pill{display:none!important}
 body.is-demo .mk-demo-pill{display:block;position:absolute;right:0;top:46%;z-index:40;padding:10px 6px;writing-mode:vertical-rl;font-family:var(--f-head);font-size:11px;letter-spacing:.2em;
-  color:#9fc3d6;background:rgba(8,20,36,.85);border:1px solid #1d3650;border-right:0;border-radius:8px 0 0 8px}
+  color:var(--text-2);background:var(--mk-pill);border:1px solid var(--mk-line);border-right:0;border-radius:8px 0 0 8px}
 
 /* new in the app (not in the mockup) */
-.ap-banner{margin:0 14px 10px;padding:9px 12px;border:1px solid var(--sys-dim);background:rgba(6,20,36,.7);font-size:12.5px;color:var(--text-2);line-height:1.4}
+.ap-banner{margin:0 14px 10px;padding:9px 12px;border:1px solid var(--sys-dim);background:rgba(var(--well2-rgb),.7);font-size:12.5px;color:var(--text-2);line-height:1.4}
 .ap-banner b{color:var(--sys-2)}
 .ap-banner.is-warn{border-color:rgba(246,201,90,.45);color:#f3dba0}
 .ap-field{display:block;margin-top:8px}
-.ap-field textarea,.ap-field input{width:100%;background:rgba(2,8,18,.8);border:1px solid var(--sys-dim);color:var(--text);padding:9px 10px;font-size:14px;border-radius:2px}
+.ap-field textarea,.ap-field input{width:100%;background:rgba(var(--well-rgb),.8);border:1px solid var(--sys-dim);color:var(--text);padding:9px 10px;font-size:14px;border-radius:2px}
 .ap-field textarea{min-height:64px;resize:vertical;font-family:ui-monospace,monospace;font-size:12px}
-.ap-code{display:block;margin-top:6px;padding:8px 10px;background:rgba(2,8,18,.8);border:1px dashed var(--sys-dim);font-family:ui-monospace,monospace;font-size:12.5px;word-break:break-all;color:var(--sys-2)}
+.ap-code{display:block;margin-top:6px;padding:8px 10px;background:rgba(var(--well-rgb),.8);border:1px dashed var(--sys-dim);font-family:ui-monospace,monospace;font-size:12.5px;word-break:break-all;color:var(--sys-2)}
 .ap-msg{margin-top:8px;font-size:12.5px;color:var(--text-2)}
 .ap-msg.is-bad{color:#ff9aaa}
 .ap-msg.is-ok{color:var(--green)}
 .ap-rename{margin-left:6px;font-size:11px;color:var(--sys-2);text-decoration:underline;background:none;border:0;padding:0}
-.ap-time{width:92px;background:rgba(2,8,18,.8);border:1px solid var(--sys-dim);color:var(--text);padding:6px 8px;font-size:14px}
+.ap-time{width:92px;background:rgba(var(--well-rgb),.8);border:1px solid var(--sys-dim);color:var(--text);padding:6px 8px;font-size:14px}
 .ap-pick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 .ap-pen-goal{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}
 .ap-pen-goal input{width:18px;height:18px;accent-color:#ff5a73}
+.ap-looks{display:flex;gap:6px}

@@ -8,37 +8,37 @@ var IC = {
   inv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 11h17v8.5h-17zM3.5 11V8.5c0-2.5 4-4 8.5-4s8.5 1.5 8.5 4V11"/><path d="M10.5 10h3v4h-3z"/></svg>',
   shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 10V6.5a3 3 0 016 0V10"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
-  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.6"><path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.6 3-5.4 3.6-9.3 2.4 1.4 3.4 3.8 3.4 5.6.9-.6 1.6-1.8 1.7-3.1 2.2 1.9 4.3 4.3 4.3 6.8 0 3.6-2.5 6.2-6.5 6.2z"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="' + SYS2 + '" stroke-width="1.6"><path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.6 3-5.4 3.6-9.3 2.4 1.4 3.4 3.8 3.4 5.6.9-.6 1.6-1.8 1.7-3.1 2.2 1.9 4.3 4.3 4.3 6.8 0 3.6-2.5 6.2-6.5 6.2z"/></svg>',
   coin: '<svg viewBox="0 0 24 24" fill="none" stroke="#f6c95a" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/><path d="M12 9.5v5"/></svg>',
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.6"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></svg>',
-  rune: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.8"><path d="M12 3l7 9-7 9-7-9z"/><path d="M12 8v8M9 12h6"/></svg>',
-  hanger: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.4"><path d="M12 8.5a2 2 0 112-2M12 8.5v1.5L3 16.5h18L12 10"/></svg>',
-  paw: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.4"><circle cx="7" cy="10" r="1.8"/><circle cx="17" cy="10" r="1.8"/><circle cx="10" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><path d="M12 12.5c-3 0-5 3.5-4 5.5s3 .8 4 .8 3 1.2 4-.8-1-5.5-4-5.5z"/></svg>',
-  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.4"><path d="M4 17.5L3 8l5 4 4-6 4 6 5-4-1 9.5z"/><path d="M4 20h16"/></svg>'
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="' + SYS2 + '" stroke-width="1.6"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></svg>',
+  rune: '<svg viewBox="0 0 24 24" fill="none" stroke="' + SYS2 + '" stroke-width="1.8"><path d="M12 3l7 9-7 9-7-9z"/><path d="M12 8v8M9 12h6"/></svg>',
+  hanger: '<svg viewBox="0 0 24 24" fill="none" stroke="' + SYS2 + '" stroke-width="1.4"><path d="M12 8.5a2 2 0 112-2M12 8.5v1.5L3 16.5h18L12 10"/></svg>',
+  paw: '<svg viewBox="0 0 24 24" fill="none" stroke="' + SYS2 + '" stroke-width="1.4"><circle cx="7" cy="10" r="1.8"/><circle cx="17" cy="10" r="1.8"/><circle cx="10" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><path d="M12 12.5c-3 0-5 3.5-4 5.5s3 .8 4 .8 3 1.2 4-.8-1-5.5-4-5.5z"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="' + SYS2 + '" stroke-width="1.4"><path d="M4 17.5L3 8l5 4 4-6 4 6 5-4-1 9.5z"/><path d="M4 20h16"/></svg>'
 };
 
 function chestSvg(cls) {
   return '<svg class="' + (cls || '') + '" viewBox="0 0 120 100" fill="none">' +
     '<path class="sl-beam" d="M30 47 L8 0 H112 L90 47 Z" fill="url(#slBeam)"/>' +
-    '<defs><linearGradient id="slBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8fe3ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fe3ff" stop-opacity="0"/></linearGradient></defs>' +
-    '<rect x="15" y="47" width="90" height="44" rx="3" fill="#071a2e" stroke="#8fe3ff" stroke-width="2"/>' +
-    '<path d="M15 62h90" stroke="#3ec6ff" stroke-width="1.2" opacity=".6"/>' +
-    '<g class="sl-lid"><path d="M15 47 V34 C15 20 105 20 105 34 V47 Z" fill="#0a2440" stroke="#8fe3ff" stroke-width="2"/>' +
-    '<path d="M55 26 h10 v21 h-10z" fill="#123a60" stroke="#8fe3ff" stroke-width="1.4"/></g>' +
-    '<rect x="53" y="50" width="14" height="14" rx="2" fill="#123a60" stroke="#f6c95a" stroke-width="1.6"/>' +
+    '<defs><linearGradient id="slBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--sys-2)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--sys-2)" stop-opacity="0"/></linearGradient></defs>' +
+    '<rect x="15" y="47" width="90" height="44" rx="3" style="fill:var(--chest-a);stroke:var(--sys-2)" stroke-width="2"/>' +
+    '<path d="M15 62h90" style="stroke:var(--sys)" stroke-width="1.2" opacity=".6"/>' +
+    '<g class="sl-lid"><path d="M15 47 V34 C15 20 105 20 105 34 V47 Z" style="fill:var(--chest-b);stroke:var(--sys-2)" stroke-width="2"/>' +
+    '<path d="M55 26 h10 v21 h-10z" style="fill:var(--chest-c);stroke:var(--sys-2)" stroke-width="1.4"/></g>' +
+    '<rect x="53" y="50" width="14" height="14" rx="2" style="fill:var(--chest-c)" stroke="#f6c95a" stroke-width="1.6"/>' +
     '<circle cx="60" cy="56" r="2" fill="#f6c95a"/>' +
     '</svg>';
 }
 
 function lookSvg(i) {
-  var body = i === 2 ? '<path d="M10 120 C16 96 30 80 50 78 C70 80 84 96 90 120 Z"/><path d="M41 80 L50 100 L59 80" stroke="#8fe3ff" stroke-width="1.5" fill="none"/>'
+  var body = i === 2 ? '<path d="M10 120 C16 96 30 80 50 78 C70 80 84 96 90 120 Z"/><path d="M41 80 L50 100 L59 80" stroke="' + SYS2 + '" stroke-width="1.5" fill="none"/>'
                      : '<path d="M20 120 C22 94 34 79 50 79 C66 79 78 94 80 120 Z"/>';
   var head = '<circle cx="50" cy="50" r="18"/>';
   var hair = '';
   if (i === 0) { hair = '<path d="M31 48 L33 31 L40 37 L43 25 L50 33 L56 23 L60 34 L67 28 L69 48 C62 39 38 39 31 48 Z"/>'; }
   if (i === 1) { hair = '<path d="M31 47 C29 31 42 25 55 27 C66 29 73 37 70 47 C62 39 45 35 31 47 Z"/>'; }
   if (i === 2) { hair = '<path d="M31 47 C31 28 69 28 69 47 C69 56 66 62 66 62 C66 45 58 38 50 38 C42 38 34 45 34 62 C34 62 31 56 31 47 Z"/>'; }
-  return '<svg viewBox="0 0 100 120" fill="#071422" stroke="#5fd3ff" stroke-width="1.8">' + body + head + hair + '</svg>';
+  return '<svg viewBox="0 0 100 120" fill="' + (LOOK === 'ember' ? '#221207' : '#071422') + '" stroke="' + (LOOK === 'ember' ? '#ffb070' : '#5fd3ff') + '" stroke-width="1.8">' + body + head + hair + '</svg>';
 }
 
 /* ================= state ================= */
@@ -133,6 +133,13 @@ function initState() {
   S.health = { synced: true, at: '07:10', steps: 6240, sleep: 430, workout: 0, mindful: 0 };
   S.custom = [{ id: 'h1', hidden: true, cover: 'Project Shadow', tpl: 'quit', kind: 'quit', stat: 'VIT', slot: 'pm', exp: 20, gold: 10 }];
   S.clean = { h1: 12 };
+  // to-dos: made-up examples (one today, one late, one in two days)
+  S.todos = [
+    { id: 't1', name: 'Book the car service', day: today, stat: 'INT', done: false, doneDay: null },
+    { id: 't2', name: 'Renew the gym card', day: Rules.addDays(today, -1), stat: 'STR', done: false, doneDay: null },
+    { id: 't3', name: 'Buy a birthday gift', day: Rules.addDays(today, 2), stat: 'SEN', done: false, doneDay: null }
+  ];
+  S.tdN = 4; S.td = null;
   Store.priv.names.h1 = 'No energy drinks'; Store.priv.names['x-r1'] = 'Water the plants'; Store.priv.names['x-r2'] = 'Plan the week';
   for (var i = 1; i <= 22; i++) { var d = Rules.addDays(today, -i); S.log[d] = { min: i <= 13, full: i % 3 === 0, exp: 80 }; S.proof.days[d] = { steps: 7000 + (i * 137) % 1800, sleep: 400 + (i * 17) % 50, social: 50 + (i * 7) % 20 }; }
   S.proof.start.push = 15; S.proof.push = 26;
@@ -384,6 +391,112 @@ function routinesView() {
   if (later) { h += '<div class="qs-later"><span class="sl-label">Not today</span>' + later + '</div>'; }
   return h + '<div class="sl-foot">Routines give a little EXP. They are not part of the streak or Hard Mode, and a missed one costs nothing.</div></section>';
 }
+/* to-dos (Tino, 23 Dec): his own list. On its day (SA date) a to-do is a side quest; later ones wait under Upcoming.
+   Not part of the minimum quest, the streak, Hard Mode or the full clear. A late one stays and costs nothing.
+   The names are saved with the game (synced). Something secret goes in a hidden quest instead. */
+var TD_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var TD_MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var TD_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var TD_EXP = 10, TD_GOLD = 5;
+function tdToday() { return S && S.day ? S.day : Rules.dayKey(); }
+function tdLabel(day) {
+  var t = tdToday();
+  if (day === t) { return 'Today'; }
+  if (day === Rules.addDays(t, 1)) { return 'Tomorrow'; }
+  var p = day.split('-');
+  return TD_DAY[Rules.weekday(day)] + ' ' + (+p[2]) + ' ' + TD_MON[+p[1] - 1];
+}
+function todoView() {
+  var h = '<section class="sl-win" id="td-win"><div class="sl-win-title">SIDE QUESTS</div>', n = 0, later = '';
+  var list = (S.todos || []).slice().sort(function (a, b) { return a.day < b.day ? -1 : (a.day > b.day ? 1 : 0); });
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i], st = Rules.todoState(t, S.day);
+    if (st === 'upcoming') {
+      later += '<div class="qs-later-r td-up"><span>' + esc(t.name) + '</span><small>' + tdLabel(t.day) +
+        '<button class="sl-link" onclick="tdDrop(\'' + t.id + '\')">Remove</button></small></div>';
+      continue;
+    }
+    n++;
+    var late = st === 'late';
+    h += '<div class="sl-q' + (t.done ? ' is-done' : '') + '"' + (n === 1 ? ' style="border-top:0;padding-top:2px"' : '') + '><div class="sl-q-top"><span class="sl-q-name">' + esc(t.name) + '</span>' + (t.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
+      '<div class="sl-q-meta"><span class="sl-kind">SIDE</span><span>' + (t.day < S.day ? 'Was for ' + tdLabel(t.day) : 'Today') + '</span><span>+' + TD_EXP + ' EXP · ' + t.stat + '</span></div>' +
+      '<div class="sl-q-ctrl">' + (t.done ? '<span class="sl-src is-ok">Done · +' + TD_EXP + ' EXP and +' + TD_GOLD + ' Gold received</span>'
+        : '<span class="sl-src' + (late ? ' is-warn' : '') + '">' + (late ? 'Late. It stays here until it is done, and costs nothing.' : 'Tap when it is done.') + '</span><button class="sl-btn sl-btn-sm" onclick="tdDone(\'' + t.id + '\')">Done</button>') + '</div></div>';
+  }
+  if (!n) { h += '<div class="sl-empty"><b>No side quests today</b>Add a to-do and pick its day. On that day it arrives here as a quest.</div>'; }
+  if (later) { h += '<div class="qs-later"><span class="sl-label">Upcoming</span>' + later + '</div>'; }
+  h += '<button class="qs-add td-add" onclick="tdStart()">+ To-do</button>';
+  return h + '<div class="sl-foot">Your own to-dos. Each one arrives as a side quest on its day: +' + TD_EXP + ' EXP and +' + TD_GOLD + ' Gold. They are not part of the streak or Hard Mode.</div></section>';
+}
+function tdMonthsTo(day) { var a = tdToday().split('-'), b = day.split('-'); return (+b[0] - +a[0]) * 12 + (+b[1] - +a[1]); }
+function tdStart() { S.td = { name: '', when: 'today', day: tdToday(), stat: 'INT', m: 0 }; drawTd(false); }
+function tdSet(k, v) {
+  var t = S.td, today = tdToday(); t[k] = v;
+  if (k === 'when') {
+    if (v === 'today') { t.day = today; }
+    if (v === 'tomorrow') { t.day = Rules.addDays(today, 1); }
+    if (v === 'pick') { if (t.day < Rules.addDays(today, 2)) { t.day = Rules.addDays(today, 2); } t.m = tdMonthsTo(t.day); }
+  }
+  drawTd(true);
+}
+function tdMonth(d) { S.td.m = Math.max(0, Math.min(12, S.td.m + d)); drawTd(true); }
+function tdPick(day) { S.td.day = day; drawTd(true); }
+function tdChips(key, list) {
+  var h = '<div class="hb-chips">';
+  for (var i = 0; i < list.length; i++) {
+    h += '<button class="hb-chip td-chip' + (S.td[key] === list[i][0] ? ' is-on' : '') + '" onclick="tdSet(\'' + key + '\',\'' + list[i][0] + '\')">' + list[i][1] + '</button>';
+  }
+  return h + '</div>';
+}
+// the app's own calendar, in SA dates: Monday first, days before today and more than a year ahead cannot be picked
+function tdCal() {
+  var t = S.td, today = tdToday(), last = Rules.addDays(today, 365), p = today.split('-');
+  var mi = (+p[1] - 1) + t.m, y = +p[0] + Math.floor(mi / 12), mo = mi % 12;
+  var first = y + '-' + String(mo + 1).padStart(2, '0') + '-01';
+  var dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), lead = (Rules.weekday(first) + 6) % 7, dn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  var h = '<div class="td-cal-h"><button class="sl-icon-btn" onclick="tdMonth(-1)"' + (t.m <= 0 ? ' disabled' : '') + ' aria-label="Month before">&lsaquo;</button><b>' + TD_MONL[mo] + ' ' + y + '</b>' +
+    '<button class="sl-icon-btn" onclick="tdMonth(1)"' + (t.m >= 12 ? ' disabled' : '') + ' aria-label="Next month">&rsaquo;</button></div><div class="sl-cal">';
+  for (var w = 0; w < 7; w++) { h += '<div class="sl-cal-h">' + dn[w] + '</div>'; }
+  for (var e = 0; e < lead; e++) { h += '<span></span>'; }
+  for (var d = 1; d <= dim; d++) {
+    var key = first.slice(0, 8) + String(d).padStart(2, '0'), off = key < today || key > last;
+    h += '<button class="sl-day td-day' + (key === today ? ' is-now' : '') + (key === t.day ? ' is-sel' : '') + '"' + (off ? ' disabled' : '') + ' onclick="tdPick(\'' + key + '\')">' + d + '</button>';
+  }
+  return h + '</div>';
+}
+function drawTd(still) {
+  var t = S.td;
+  var body = '<p class="sl-sys" style="text-align:left">On its day, the to-do arrives on the Daily Quest page as a side quest.</p>' +
+    '<label class="hb-f">What must be done<input class="sl-field" maxlength="40" placeholder="For example: book the car service" value="' + esc(t.name) + '" oninput="S.td.name=this.value" autocomplete="off"></label>' +
+    '<div class="hb-f">Day</div>' + tdChips('when', [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['pick', 'Pick a date']]) +
+    (t.when === 'pick' ? tdCal() : '') +
+    '<div class="hb-f">Stat it trains</div>' + tdChips('stat', [['STR', 'STR'], ['VIT', 'VIT'], ['AGI', 'AGI'], ['INT', 'INT'], ['SEN', 'SEN']]) +
+    '<dl class="hb-sum"><dt>Arrives</dt><dd>' + tdLabel(t.day) + '</dd><dt>Reward</dt><dd>+' + TD_EXP + ' EXP and +' + TD_GOLD + ' Gold</dd></dl>' +
+    '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="tdAdd()">Add to-do</button></div>';
+  sheet('NEW TO-DO', body, still);
+}
+function tdAdd() {
+  var t = S.td, n = t.name.trim();
+  if (!n) { toast('TYPE THE TO-DO FIRST'); return; }
+  S.todos = S.todos || []; S.tdN = S.tdN || 1;
+  S.todos.push({ id: 't' + (S.tdN++), name: n, day: t.day, stat: t.stat, done: false, doneDay: null });
+  S.td = null; closeOv(); render();
+  toast(t.day === S.day ? 'SIDE QUEST ADDED · TODAY' : 'TO-DO SAVED · ' + esc(tdLabel(t.day).toUpperCase()));
+}
+function tdDone(id) {
+  for (var i = 0; i < (S.todos || []).length; i++) {
+    var t = S.todos[i];
+    if (t.id === id && !t.done && Rules.todoState(t, S.day) !== 'upcoming') {
+      t.done = true; t.doneDay = S.day; S.gold += TD_GOLD;
+      toast('+' + TD_EXP + ' EXP · +' + TD_GOLD + ' GOLD · SIDE QUEST'); gain(TD_EXP, t.stat);
+    }
+  }
+  render();
+}
+function tdDrop(id) {
+  S.todos = (S.todos || []).filter(function (t) { return t.id !== id; });
+  render(); toast('TO-DO REMOVED');
+}
 function timerLabel(q) { return q.runAt ? 'Pause' : (q.left < q.goal ? 'Resume' : 'Start'); }
 /* a timer keeps running when the app is closed: it stores when it started */
 function timerLeft(q) { return q.runAt ? Math.max(0, q.left - Math.floor((Date.now() - q.runAt) / 1000)) : q.left; }
@@ -437,7 +550,7 @@ function viewQuests() {
   } else {
     h += '<div class="sl-foot">Busy day? Clear the ' + mn[1] + ' MIN goals and the streak is kept. Hard Mode is off.</div>';
   }
-  return h + '</section>' + routinesView() + '</div>';
+  return h + '</section>' + todoView() + routinesView() + '</div>';
 }
 
 function eqSlots(list) {
@@ -1108,6 +1221,9 @@ function openSettings() {
     : (st.signedIn ? 'Signed in' + (st.email ? ' as ' + esc(st.email) : '') + (st.lastSync ? ' · last sync ' + Rules.timeKey(new Date(st.lastSync)) : '') + (st.error ? ' · ' + esc(st.error) : '') : 'Not signed in.'));
   sheet('SETTINGS',
     '<div class="sl-setrow"><div><b>Hunter</b><small>' + esc(S.name) + ' · ' + STATS[S.goal].n + ' is the main goal</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="closeOv();startAwk(true)">Change</button></div>' +
+    '<div class="sl-setrow"><div><b>Look</b><small>Colours only, kept on this phone.</small></div><div class="ap-looks">' +
+      '<button class="sl-btn sl-btn-sm' + (LOOK === 'ember' ? '' : ' sl-btn-ghost') + '" onclick="setLook(\'ember\')">Ember</button>' +
+      '<button class="sl-btn sl-btn-sm' + (LOOK === 'blue' ? '' : ' sl-btn-ghost') + '" onclick="setLook(\'blue\')">Blue</button></div></div>' +
     '<div class="sl-setrow"><div><b>Account</b><small id="ap-acc">' + acc + '</small></div>' +
       (!DEMO && st.configured ? (st.signedIn ? '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="Store.sync(true).then(function(){openSettings()})">Sync</button>' : '<button class="sl-btn sl-btn-sm" onclick="openSignIn()">Sign in</button>') : '') + '</div>' +
     '<div class="sl-setrow"><div><b>Quest plan</b><small>' + (st.example ? 'Example quests (made up).' : 'Your plan' + (PLAN.note ? '' : '') + ' · ' + PLAN.quests.length + ' quests') + ' Comes from the online store, or load a plan file.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="pickPlan()">Load file</button></div>' +
@@ -1125,6 +1241,15 @@ function openSettings() {
     var el = document.getElementById('ap-push'); if (!el) { return; }
     el.textContent = p === 'on' ? 'On.' : (p === 'denied' ? 'Blocked in the iPhone settings (Notifications › Life RPG).' : (p === 'unsupported' ? 'Open Life RPG from the home-screen icon to allow reminders.' : 'Off.'));
   });
+}
+/* the look (Ember or blue): saved on this phone, then the page loads again with it (the 3D scene reads it at start) */
+function setLook(k) {
+  if (k !== 'ember' && k !== 'blue') { return; }
+  if (k === LOOK) { return; }
+  try { localStorage.setItem('lrpg.look', k); } catch (e) { }
+  if (!DEMO && S && S.day) { Store.save(S); }
+  history.replaceState(null, '', location.pathname + location.search);
+  location.reload();
 }
 function setRemind(k, v) { if (!/^\d{2}:\d{2}$/.test(v)) { return; } S.remind = S.remind || {}; S.remind[k] = v; render(); toast('SAVED'); }
 function turnOnPush() {
@@ -1231,7 +1356,7 @@ function drawAwk() {
   }
   if (a.step === 6) {
     b = '<div class="sl-burst"></div><section class="sl-win"><div class="sl-win-title">NOTIFICATION</div><div class="sl-big" style="font-size:26px">AWAKENING COMPLETE</div>' +
-      '<div style="display:grid;place-items:center;margin:10px 0">' + lookSvg(a.look).replace('<svg ', '<svg style="width:90px;height:108px;filter:drop-shadow(0 0 8px #3ec6ff)" ') + '</div>' +
+      '<div style="display:grid;place-items:center;margin:10px 0">' + lookSvg(a.look).replace('<svg ', '<svg style="width:90px;height:108px;filter:drop-shadow(0 0 8px var(--sys))" ') + '</div>' +
       '<p class="sl-sys" style="font-size:15px"><b>' + esc(a.name || 'Hunter') + '</b>' + (a.edit ? '' : ' · Level 1 · E-Rank') + '<br>Main goal: ' + STATS[a.goal].n + '<br><br>' + (a.edit ? '[The System has noted the change.]' : '[The System has prepared your Daily Quest.]') + '</p></section>';
     nav = '<div class="sl-awk-nav is-one"><button class="sl-btn sl-btn-wide" onclick="awkDone()">Begin</button></div>';
   }
@@ -1273,6 +1398,8 @@ var JUMPS = [
   ['Hidden quest builder', function () { reset(); go('quests'); hbStart(); }],
   ['PIN: show real names', function () { reset(); go('quests'); togglePin(); }],
   ['Routines', function () { reset(); go('quests'); var v = document.getElementById('sl-view'); v.scrollTop = v.scrollHeight; }],
+  ['To-dos: side quests', function () { reset(); go('quests'); var v = document.getElementById('sl-view'), w = document.getElementById('td-win'); if (w) { v.scrollTop = w.offsetTop - 20; } }],
+  ['New to-do: pick a date', function () { reset(); go('quests'); tdStart(); tdSet('when', 'pick'); }],
   ['Level up', function () { reset(); S.exp = need(S.level) - 20; go('quests'); complete(Q('x-read')); Q('x-push').val = Q('x-push').goal; complete(Q('x-push')); }],
   ['Rank up (E to D)', function () { reset(); S.level = 9; S.exp = need(9) - 10; go('quests'); complete(Q('x-read')); }],
   ['Inventory: gear and 3D hunter', function () { reset(); go('inv'); }],
@@ -1308,7 +1435,8 @@ function allDone() {
   }
 }
 function jumpButtons() {
-  var h = '';
+  var h = '<button class="mk-look" onclick="setLook(\'' + (LOOK === 'ember' ? 'blue' : 'ember') + '\')">' +
+    (LOOK === 'ember' ? 'Look: Ember · show the blue one' : 'Look: blue · show the Ember one') + '</button>';
   for (var i = 0; i < JUMPS.length; i++) { h += '<button onclick="jump(' + i + ')">' + JUMPS[i][0] + '</button>'; }
   return h;
 }
@@ -1323,6 +1451,7 @@ function openDemo() {
 function settle() {
   S.tab = S.tab || 'status'; S.pending = {}; S.eqSlot = null; S.eqItem = null; S.pinOpen = false; S.hb = null;
   S.custom = S.custom || []; S.clean = S.clean || {}; S.log = S.log || {}; S.opened = S.opened || [];
+  S.todos = S.todos || []; S.tdN = S.tdN || 1; S.td = null;
   S.proof = S.proof || { start: {}, push: null, days: {} }; S.proof.days = S.proof.days || {};
   S.remind = S.remind || { dq: true, dqAt: '07:00', eve: true, eveAt: '20:00', routines: true };
 }

@@ -105,7 +105,7 @@ app.whenReady().then(async () => {
         await wait(120);
         const inner = await js('Array.prototype.map.call(document.querySelectorAll("#sl-ov button"),function(x){return x.textContent.trim()}).length');
         for (let k = 0; k < Math.min(inner, 12); k++) {
-          await js('var o=document.querySelectorAll("#sl-ov button"); if (o[' + k + '] && !/Load file|Open/.test(o[' + k + '].textContent)) { o[' + k + '].click(); }').catch(() => { });
+          await js('var o=document.querySelectorAll("#sl-ov button"); if (o[' + k + '] && !/Load file|Open|Ember|Blue|Look/.test(o[' + k + '].textContent)) { o[' + k + '].click(); }').catch(() => { });
           await wait(60);
           await js('closeOv(); reset(); go("' + tab + '"); var bs=document.querySelectorAll("#sl-view button"); if (bs[' + b + ']) { bs[' + b + '].click(); }').catch(() => { });
           await wait(60);
@@ -123,6 +123,7 @@ app.whenReady().then(async () => {
     await open(web.url + '/index.html?ns=t1&nosw=1');
     ok(await until('document.querySelector("#sl-awk-host .sl-awk")', 6000, 'awakening'), 'first open: the Awakening');
     ok(await js('!document.body.classList.contains("is-demo") && getComputedStyle(document.querySelector(".mk-demo-pill")).display === "none"'), 'real app: no DEMO pill');
+    ok(await js('document.documentElement.getAttribute("data-th") === "ember" && getComputedStyle(document.documentElement).getPropertyValue("--sys").trim() === "#ff8a3d"'), 'Ember is the look by default');
     await shot('app-01-awakening');
     // walk through it with the buttons, as a person would
     const tap = sel => js('(function(){var b=Array.prototype.slice.call(document.querySelectorAll("#sl-awk-host button")).filter(function(x){return ' + sel + '})[0]; if(b){b.click(); return true} return false})()');
@@ -215,6 +216,61 @@ app.whenReady().then(async () => {
     ok(await js('!/2580/.test(localStorage.getItem("lrpg.t1.private"))'), 'PIN kept only as a hash');
     noErrors('PIN');
 
+    // the look: Settings › Look › Blue reloads in blue and stays blue; back to Ember
+    await js('go("status"); openSettings()');
+    ok(await js('Array.prototype.some.call(document.querySelectorAll("#sl-ov button"), function(b){return b.textContent==="Blue"})'), 'Settings has the Look row');
+    await js('Array.prototype.filter.call(document.querySelectorAll("#sl-ov button"), function(b){return b.textContent==="Blue"})[0].click()');
+    await wait(1500);
+    await until('window.S && S.day && document.documentElement.getAttribute("data-th") === "blue"', 6000, 'blue after the switch');
+    await win.webContents.insertCSS(STILL);
+    ok(await js('document.documentElement.getAttribute("data-th") === "blue" && SYS2 === "#8fe3ff" && S.name === "TESTER"'), 'Look: blue after the switch, game kept');
+    await js('go("quests")'); await shot('app-08-blue');
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    await until('window.S && S.day', 5000, 'reload blue');
+    ok(await js('document.documentElement.getAttribute("data-th") === "blue"'), 'Look: blue survives a reload');
+    await js('setLook("ember")'); await wait(1500);
+    await until('window.S && S.day && document.documentElement.getAttribute("data-th") === "ember"', 6000, 'back to ember');
+    await win.webContents.insertCSS(STILL);
+    ok(await js('document.documentElement.getAttribute("data-th") === "ember"'), 'Look: back to Ember');
+    noErrors('look switch');
+
+    // to-dos: today, tomorrow, a picked date, a late one, remove, and a new day
+    await js('go("quests"); closeOv();');
+    const td0 = await js('({gold:S.gold, streak:S.streak, exp:(S.log[S.day]||{}).exp||0, level:S.level, n:S.quests.length})');
+    await js('tdStart(); S.td.name="Test to-do today"; tdAdd();');
+    ok(await js('S.todos.length === 1 && S.todos[0].day === S.day && /Test to-do today/.test(document.getElementById("td-win").innerText)'), 'to-do for today: a side quest on the Daily Quest');
+    await shot('app-09-todo-today');
+    await js('tdDone(S.todos[0].id)'); await wait(300);
+    const td1 = await js('({gold:S.gold, streak:S.streak, exp:(S.log[S.day]||{}).exp||0, n:S.quests.length, done:S.todos[0].done})');
+    ok(td1.done && td1.gold === td0.gold + 5 && td1.exp === td0.exp + 10 && td1.streak === td0.streak && td1.n === td0.n, 'to-do done: +10 EXP and +5 Gold, streak and quests unchanged', [td0, td1]);
+    await js('tdStart(); tdSet("when","tomorrow"); S.td.name="Test to-do tomorrow"; tdAdd();');
+    ok(await js('(function(){var u=document.querySelector("#td-win .qs-later"); return !!u && /Test to-do tomorrow/.test(u.innerText) && /Tomorrow/.test(u.innerText)})()'), 'to-do for tomorrow: under Upcoming');
+    await js('tdStart(); tdSet("when","pick");');
+    const cal = await js('({off:document.querySelectorAll("#sl-ov .td-day:disabled").length, on:document.querySelectorAll("#sl-ov .td-day:not(:disabled)").length, sel:S.td.day, today:S.day, plus2:Rules.addDays(S.day,2)})');
+    ok(cal.on > 0 && cal.sel === cal.plus2, 'calendar: opens on two days ahead', cal);
+    await shot('app-10-todo-calendar');
+    await js('tdMonth(1); var b=document.querySelectorAll("#sl-ov .td-day:not(:disabled)"); b[b.length-1].click();');
+    await js('S.td.name="Test to-do picked"; tdAdd();');
+    const picked = await js('S.todos.filter(function(t){return t.name==="Test to-do picked"})[0]');
+    ok(picked && picked.day > cal.plus2 && picked.day.slice(0, 7) !== cal.today.slice(0, 7), 'a picked date next month is saved', picked);
+    await js('S.todos.push({id:"tlate", name:"Test to-do late", day:Rules.addDays(S.day,-2), stat:"STR", done:false, doneDay:null}); render();');
+    ok(await js('/Test to-do late/.test(document.getElementById("td-win").innerText) && /Late\\. It stays here/.test(document.getElementById("td-win").innerText)'), 'a missed to-do shows as late');
+    ok(await js('S.gold') === td1.gold && await js('S.streak') === td1.streak, 'a late to-do costs nothing');
+    await js('tdDrop("' + picked.id + '")');
+    ok(await js('!S.todos.some(function(t){return t.name==="Test to-do picked"}) && !/Test to-do picked/.test(document.getElementById("td-win").innerText)'), 'Remove takes a to-do away');
+    ok(await js('localStorage.getItem("lrpg.t1.state").indexOf("Test to-do tomorrow") >= 0 && localStorage.getItem("lrpg.t1.state").indexOf("\\"td\\":") < 0'), 'to-dos are saved, the open sheet is not');
+    // a new day: tomorrow's becomes today's side quest, the done one of the old day goes, the late one stays
+    const yTd = await js('Rules.addDays(Rules.dayKey(), -1)');
+    await js('var st=JSON.parse(localStorage.getItem("lrpg.t1.state")); st.day="' + yTd + '"; st.minKept=true; st.todos.forEach(function(t){ if(t.done){ t.doneDay="' + yTd + '"; t.day="' + yTd + '"; } if(/tomorrow/.test(t.name)){ t.day=Rules.dayKey(); } }); localStorage.setItem("lrpg.t1.state", JSON.stringify(st));');
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    await until('window.S && S.day === Rules.dayKey()', 5000, 'to-do rollover');
+    await js('closeOv(); go("quests")');
+    const tdN = await js('({names:S.todos.map(function(t){return t.name+":"+Rules.todoState(t,S.day)}), win:document.getElementById("td-win").innerText})');
+    ok(tdN.names.indexOf('Test to-do tomorrow:today') >= 0 && !tdN.names.some(n => /Test to-do today/.test(n)) && tdN.names.indexOf('Test to-do late:late') >= 0, 'new day: tomorrow\'s to-do is today\'s, the done one went, the late one stayed', tdN.names);
+    ok(/Test to-do tomorrow/.test(tdN.win) && !/Upcoming/.test(tdN.win), 'new day: it shows as a side quest');
+    await shot('app-11-todo-newday');
+    noErrors('to-dos');
+
     // the real plan (when given): load it, every quest shows, then check the day at each rank
     if (PLAN_FILE) {
       const plan = fs.readFileSync(PLAN_FILE, 'utf8');
@@ -292,14 +348,14 @@ app.whenReady().then(async () => {
 
     // ================= 4. side by side with the mockup =================
     if (MOCKUP) {
-      const pairs = ['Status', 'Daily Quest', 'Inventory: gear and 3D hunter', 'Shop (empty in v1)', 'Streak and Hard Mode', 'Settings', 'Penalty quest', 'Awakening (first open)'];
+      const pairs = ['Status', 'Daily Quest', 'To-dos: side quests', 'New to-do: pick a date', 'Inventory: gear and 3D hunter', 'Shop (empty in v1)', 'Streak and Hard Mode', 'Settings', 'Penalty quest', 'Awakening (first open)'];
       for (const name of pairs) {
-        await open(web.url + '/index.html?demo=1&nosw=1');
+        await open(web.url + '/index.html?demo=1&nosw=1#ember');
         await until('window.S', 5000);
         const i = await js('JUMPS.findIndex(function(j){return j[0]===' + JSON.stringify(name) + '})');
         await js('jump(' + i + ')'); win.webContents.invalidate(); await wait(900);
         const a = await win.webContents.capturePage();
-        await open('file:///' + MOCKUP.replace(/\\/g, '/') + '#blue');
+        await open('file:///' + MOCKUP.replace(/\\/g, '/') + '#ember');
         await wait(600);
         const mi = await js('JUMPS.findIndex(function(j){return j[0]===' + JSON.stringify(name) + '})');
         await js('jump(' + mi + ')'); win.webContents.invalidate(); await wait(900);
@@ -310,7 +366,7 @@ app.whenReady().then(async () => {
         fs.writeFileSync(path.join(OUT, 'cmp-' + slug + '-mockup.png'), b.toPNG());
       }
       const rows = pairs.map(n => { const s = n.replace(/[^a-z]+/gi, '-').toLowerCase(); return '<h3>' + n + '</h3><div class=r><img src="cmp-' + s + '-app.png"><img src="cmp-' + s + '-mockup.png"></div>'; }).join('');
-      fs.writeFileSync(path.join(OUT, 'compare.html'), '<!doctype html><meta charset=utf-8><title>App against mockup</title><style>body{background:#111;color:#ddd;font:14px system-ui}.r{display:flex;gap:16px}img{width:390px;border:1px solid #333}</style><h2>Left: the app (demo). Right: the locked mockup (blue).</h2>' + rows);
+      fs.writeFileSync(path.join(OUT, 'compare.html'), '<!doctype html><meta charset=utf-8><title>App against mockup</title><style>body{background:#111;color:#ddd;font:14px system-ui}.r{display:flex;gap:16px}img{width:390px;border:1px solid #333}</style><h2>Left: the app (demo, Ember). Right: the mockup (Ember).</h2>' + rows);
       ok(true, 'side-by-side shots written');
     }
   } catch (e) {

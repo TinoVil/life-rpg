@@ -44,12 +44,16 @@ const tag = 'lrpg-test-' + crypto.randomBytes(4).toString('hex');
     const up = await call('POST', '/rest/v1/saves', { token: A.token, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 3 }, updated_at: t1 } });
     ok(up.status === 201 && up.body[0] && up.body[0].user_id === A.id, 'a save without user_id gets the login', up.body);
     const older = await call('POST', '/rest/v1/saves', { token: A.token, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 1 }, updated_at: t0 } });
-    ok(older.status === 201 && Array.isArray(older.body) && older.body.length === 0, 'an older save is skipped', older);
+    // the real database answers 200 with nothing when the trigger skips the row (the pretend server says 201)
+    ok((older.status === 201 || older.status === 200) && Array.isArray(older.body) && older.body.length === 0, 'an older save is skipped', older);
     const g = await call('GET', '/rest/v1/saves?select=data,updated_at', { token: A.token });
     ok(g.body.length === 1 && g.body[0].data.level === 3, 'the newer save is kept', g.body);
     const fut = await call('POST', '/rest/v1/saves', { token: A.token, prefer: 'resolution=merge-duplicates,return=representation', body: { data: { level: 4 }, updated_at: '2099-01-01T00:00:00Z' } });
     ok(fut.body[0] && fut.body[0].updated_at < '2099', 'a clock far ahead is cut back', fut.body);
-    ok((await call('GET', '/rest/v1/saves?select=*')).body.length === 0, 'anon reads no saves');
+    // anon: either refused outright, or an empty list; never a row
+    const none = r => r.status >= 400 || (Array.isArray(r.body) && r.body.length === 0);
+    const an1 = await call('GET', '/rest/v1/saves?select=*');
+    ok(none(an1), 'anon reads no saves', an1);
     ok((await call('POST', '/rest/v1/saves', { body: { data: {} } })).status >= 400, 'anon cannot write a save');
 
     // plan
@@ -71,14 +75,16 @@ const tag = 'lrpg-test-' + crypto.randomBytes(4).toString('hex');
     ok((await call('POST', '/rest/v1/rpc/post_health', { body: { key, day: '2020-01-01', steps: 1 } })).status >= 400, 'an old day is refused');
     ok((await call('POST', '/rest/v1/rpc/post_health', { body: { key, day: today, steps: -5 } })).status >= 400, 'a negative number is refused');
     ok((await call('POST', '/rest/v1/health', { token: A.token, body: { day: today, steps: 1 } })).status >= 400, 'the phone cannot write Health directly');
-    ok((await call('GET', '/rest/v1/health?select=*')).body.length === 0, 'anon reads no Health');
+    const an2 = await call('GET', '/rest/v1/health?select=*');
+    ok(none(an2), 'anon reads no Health', an2);
     const keysRead = await call('GET', '/rest/v1/shortcut_keys?select=*', { token: A.token });
     ok(keysRead.status >= 400 || (Array.isArray(keysRead.body) && keysRead.body.length === 0), 'Shortcut keys cannot be read', keysRead.status);
 
     // push subscriptions
     const sub = { endpoint: 'https://push.example/' + tag, p256dh: 'p', auth: 'a', ua: 'test' };
     ok((await call('POST', '/rest/v1/push_subs', { token: A.token, prefer: 'resolution=merge-duplicates', body: sub })).status === 201, 'save a push subscription');
-    ok((await call('GET', '/rest/v1/push_subs?select=endpoint')).body.length === 0, 'anon reads no subscriptions');
+    const an3 = await call('GET', '/rest/v1/push_subs?select=endpoint');
+    ok(none(an3), 'anon reads no subscriptions', an3);
     ok((await call('DELETE', '/rest/v1/push_subs?endpoint=eq.' + encodeURIComponent(sub.endpoint), { token: A.token })).status === 204, 'delete it');
 
     // the reminder function: refused without the secret; a dry run lists what is due and sends nothing
@@ -86,6 +92,8 @@ const tag = 'lrpg-test-' + crypto.randomBytes(4).toString('hex');
     const r0 = await fetch(fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     ok(r0.status === 401, 'remind refuses a call without the secret', r0.status);
     if (E.CRON_SECRET) {
+      // the "clock far ahead" save above is stored at now + 5 minutes, so a new save now would be older and skipped: clear it first
+      await svc('DELETE', '/rest/v1/saves?user_id=eq.' + A.id);
       await call('POST', '/rest/v1/saves', { token: A.token, prefer: 'resolution=merge-duplicates', body: { data: { remind: { dq: true, dqAt: new Date(Date.now() + 2 * 3600e3 - 5 * 60e3).toISOString().slice(11, 16) } }, updated_at: new Date().toISOString() } });
       const r1 = await fetch(fn, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cron-secret': E.CRON_SECRET }, body: JSON.stringify({ dry: true }) });
       const j1 = await r1.json().catch(() => ({}));

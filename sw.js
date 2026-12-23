@@ -1,6 +1,6 @@
 /* Life RPG service worker: the app works offline, and reminders (web push) arrive on the lock screen.
    Change VERSION with every release so phones take the new files. */
-var VERSION = 'lrpg-v1-001';
+var VERSION = 'lrpg-v1-002';
 var FILES = [
   './', 'index.html', 'fit.html', 'manifest.webmanifest',
   'css/look.css', 'css/app.css',

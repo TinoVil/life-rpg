@@ -4,6 +4,7 @@
 *.key
 # tools
 node_modules/
+supabase/.temp/
 # the fit check's working pictures (the report uses only item-, set- and bare- pictures)
 fitcheck/p-*
 fitcheck/x-*

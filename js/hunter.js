@@ -7,6 +7,12 @@ import { makeGarments } from './garments.js';
 const PI = Math.PI, V3 = THREE.Vector3;
 const SL = ['head', 'chest', 'hands', 'legs', 'feet', 'back', 'main', 'off', 'neck', 'ring'];
 const SIDES = [['R', -1], ['L', 1]];   // the hunter faces +z: his right side is -x
+// the scene follows the look (Ember by default, Tino 23 Dec): amber rims, circle and sparks in Ember; the blue row is the locked blue.
+// Gear keeps its own colours. fit.html sets no look, so the fit check always runs in blue.
+const EMB = window.LOOK === 'ember';
+const P3 = EMB
+  ? { hemi: 0xffa066, ground: 0x0c0705, key: 0xfff0e2, rimA: 0xff8a3d, rimB: 0xff5a30, under: 0xff8a3d, spark: 0xffc590, line: 'rgba(255,197,144,0.95)', lineGlow: '#ff8a3d', dot: 'rgba(255,205,150,0.6)', shade: 0x5a2c1b, rim: 0xff8a3d, eye: ['#241008', '#7c3a16', '#ff8a3d', '#ffe0b4'] }
+  : { hemi: 0x6a8cff, ground: 0x05070c, key: 0xe4f2ff, rimA: 0x3ec6ff, rimB: 0x6a7dff, under: 0x3ec6ff, spark: 0x8fe3ff, line: 'rgba(143,227,255,0.95)', lineGlow: '#3ec6ff', dot: 'rgba(160,230,255,0.6)', shade: 0x1b2c5a, rim: 0x3ec6ff, eye: ['#0a1424', '#16477c', '#3ec6ff', '#b4efff'] };
 
 function mkR() {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -27,11 +33,11 @@ cam.lookAt(0, 0.92, 0);
 const camH = new THREE.PerspectiveCamera(24, 0.83, 0.05, 20);
 
 // light: cool key from the front, strong blue rims from behind, glow from the circle below
-const hemi = new THREE.HemisphereLight(0x6a8cff, 0x05070c, 0.7); scene.add(hemi);
-const key = new THREE.DirectionalLight(0xe4f2ff, 2.4); key.position.set(-2, 3, 3.5); scene.add(key);
-const rimA = new THREE.DirectionalLight(0x3ec6ff, 3.4); rimA.position.set(-3, 2.5, -3); scene.add(rimA);
-const rimB = new THREE.DirectionalLight(0x6a7dff, 2.6); rimB.position.set(3, 2, -2.5); scene.add(rimB);
-const under = new THREE.PointLight(0x3ec6ff, 4, 3, 2); under.position.set(0, 0.15, 0.5); scene.add(under);
+const hemi = new THREE.HemisphereLight(P3.hemi, P3.ground, 0.7); scene.add(hemi);
+const key = new THREE.DirectionalLight(P3.key, 2.4); key.position.set(-2, 3, 3.5); scene.add(key);
+const rimA = new THREE.DirectionalLight(P3.rimA, 3.4); rimA.position.set(-3, 2.5, -3); scene.add(rimA);
+const rimB = new THREE.DirectionalLight(P3.rimB, 2.6); rimB.position.set(3, 2, -2.5); scene.add(rimB);
+const under = new THREE.PointLight(P3.under, 4, 3, 2); under.position.set(0, 0.15, 0.5); scene.add(under);
 
 // ---------- helpers ----------
 // Anime look: cel shading (hard light steps) and ink outlines
@@ -123,7 +129,7 @@ function tex(size, draw) {
 // ---------- the floor: a turning magic circle, a soft shadow, rising sparks ----------
 const circleTex = tex(512, function (g) {
   g.translate(256, 256);
-  g.strokeStyle = 'rgba(143,227,255,0.95)'; g.shadowColor = '#3ec6ff'; g.shadowBlur = 10;
+  g.strokeStyle = P3.line; g.shadowColor = P3.lineGlow; g.shadowBlur = 10;
   function ring(r, w) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, PI * 2); g.stroke(); }
   ring(240, 3); ring(224, 1.2); ring(152, 1.2); ring(140, 2.2); ring(60, 1.2);
   for (let i = 0; i < 60; i++) { g.save(); g.rotate(i / 60 * PI * 2); g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -224); g.lineTo(0, i % 5 === 0 ? -210 : -217); g.stroke(); g.restore(); }
@@ -154,7 +160,7 @@ const shadow = add(scene, new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasic
 shadow.rotation.x = -PI / 2;
 const dotTex = tex(64, function (g, s) {
   const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(160,230,255,0.6)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, P3.dot); r.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = r; g.fillRect(0, 0, s, s);
 });
 const PN = 70, pPos = new Float32Array(PN * 3), pSpd = [];
@@ -165,7 +171,7 @@ for (let i = 0; i < PN; i++) {
 }
 const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-const sparks = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.035, map: dotTex, color: 0x8fe3ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+const sparks = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.035, map: dotTex, color: P3.spark, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
 scene.add(sparks);
 
 // ---------- the body: a rig of joints, in metres; feet at 0 ----------
@@ -234,7 +240,7 @@ function faceTex() {
       g.save(); almond(); g.clip();
       const c = P(0.034, 0.002), r = 0.0088 / W0 * S0;
       const rg = g.createRadialGradient(c[0], c[1] - r * 0.2, 0, c[0], c[1], r);
-      rg.addColorStop(0, '#0a1424'); rg.addColorStop(0.55, '#16477c'); rg.addColorStop(0.85, '#3ec6ff'); rg.addColorStop(1, '#b4efff');
+      rg.addColorStop(0, P3.eye[0]); rg.addColorStop(0.55, P3.eye[1]); rg.addColorStop(0.85, P3.eye[2]); rg.addColorStop(1, P3.eye[3]);
       g.fillStyle = rg; g.beginPath(); g.arc(c[0], c[1], r, 0, PI * 2); g.fill();
       g.fillStyle = '#03060c'; g.beginPath(); g.arc(c[0], c[1], r * 0.36, 0, PI * 2); g.fill();
       g.strokeStyle = 'rgba(10,14,24,0.45)'; g.lineWidth = 12;
@@ -736,7 +742,7 @@ window.addEventListener('drop', function (e) {
   if (f && /\.vrm$/i.test(f.name)) { loadFile(f); }
 });
 
-const SHADE = new THREE.Color(0x1b2c5a);
+const SHADE = new THREE.Color(P3.shade);
 function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 function useVRM(v, V) {
   // swap out a model loaded before
@@ -765,7 +771,7 @@ function useVRM(v, V) {
     // the Solo Leveling look, kept subtle: a thin blue edge on the outline only, true colours inside
     mats.forEach(function (m) {
       if (!m || !m.isMToonMaterial) { return; }
-      if (m.parametricRimColorFactor) { m.parametricRimColorFactor.set(0x3ec6ff).multiplyScalar(0.45); }
+      if (m.parametricRimColorFactor) { m.parametricRimColorFactor.set(P3.rim).multiplyScalar(0.45); }
       if ('parametricRimFresnelPowerFactor' in m) { m.parametricRimFresnelPowerFactor = 6; }
       if ('parametricRimLiftFactor' in m) { m.parametricRimLiftFactor = 0; }
       if ('rimLightingMixFactor' in m) { m.rimLightingMixFactor = 0.6; }
@@ -906,7 +912,7 @@ function animVRM(dt, t, br, pose) {
 }
 
 // ---------- the equip flash: a ring of light runs up the body, the new piece pops in ----------
-const ringFx = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.012, 8, 64), new THREE.MeshBasicMaterial({ color: 0x8fe3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+const ringFx = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.012, 8, 64), new THREE.MeshBasicMaterial({ color: P3.spark, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
 ringFx.rotation.x = PI / 2; scene.add(ringFx);
 let fx = -1, fxSlot = null;
 function backOut(x) { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
