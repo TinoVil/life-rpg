@@ -14,8 +14,31 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'lrpg-test-out'));
 const PLAN_FILE = process.argv[3] && fs.existsSync(process.argv[3]) ? process.argv[3] : null;
 const MOCKUP = process.argv[4] && fs.existsSync(process.argv[4]) ? process.argv[4] : null;
-// profile folders of earlier runs: Windows keeps a run's own folder locked until Electron has quit, so each run removes the old ones
-for (const d of fs.readdirSync(os.tmpdir())) { if (/^lrpg-profile-/.test(d)) { try { fs.rmSync(path.join(os.tmpdir(), d), { recursive: true, force: true }); } catch (e) { } } }
+// one heavy window test at a time on this computer (the fit check, test-feel, test-garments use the same lock file)
+const LOCK = path.join(os.tmpdir(), 'ns-gpu.lock');
+function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
+function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+function takeLock() {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 40 * 60 * 1000) {
+    try { fs.writeFileSync(LOCK, process.pid + ' test-app ' + new Date().toISOString(), { flag: 'wx' }); return true; } catch (e) { }
+    try {
+      const txt = fs.readFileSync(LOCK, 'utf8'), pid = parseInt(txt, 10), age = Date.now() - fs.statSync(LOCK).mtimeMs;
+      if ((/^\d+ test-/.test(txt) && !alive(pid)) || age > 60 * 60 * 1000) { fs.rmSync(LOCK, { force: true }); continue; }
+    } catch (e) { }
+    sleepSync(2000);
+  }
+  return false;
+}
+function dropLock() { try { if (parseInt(fs.readFileSync(LOCK, 'utf8'), 10) === process.pid) { fs.rmSync(LOCK, { force: true }); } } catch (e) { } }
+if (!takeLock()) { console.log('FAIL no test lock after 40 minutes: ' + LOCK); process.exit(2); }
+process.on('exit', dropLock);
+// profile folders of earlier runs (Windows keeps a run's own folder locked until Electron has quit): only old ones go
+for (const d of fs.readdirSync(os.tmpdir())) {
+  if (!/^lrpg-profile-/.test(d)) { continue; }
+  const p = path.join(os.tmpdir(), d);
+  try { if (Date.now() - fs.statSync(p).mtimeMs > 10 * 60 * 1000) { fs.rmSync(p, { recursive: true, force: true }); } } catch (e) { }
+}
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'lrpg-profile-'));
 app.setPath('userData', PROFILE);
 app.commandLine.appendSwitch('disable-http-cache');
@@ -531,9 +554,112 @@ app.whenReady().then(async () => {
     await js('if (S.pinOpen) { togglePin(); }');
     noErrors('hidden project');
 
+    // ================= 6. the shop (job 113, 23 Dec): buy, try on, rank lock, fit-check rule, pets, titles, chests =================
+    // A fresh hunter. FIT_PASS is set in the page to "everything passed", so the flows do not depend on today's fit check;
+    // then one item is taken out of it, to see that an item that did not pass is never sold or shown.
+    await open(web.url + '/index.html?ns=t7&nosw=1');
+    await until('document.querySelector("#sl-awk-host .sl-awk")', 6000, 'awakening t7');
+    await js('awk.name="Shopper"; awk.goal="STR"; awkDone();');
+    await wait(400);
+    const ALLPASS = 'window.FIT_PASS={};Object.keys(ITEMS).concat(Object.keys(PETS)).forEach(function(i){FIT_PASS[i]=true});';
+    await js(ALLPASS + 'closeOv(); S.gold = 1000; shopTo("gear")');
+    const s_0 = await js('({txt:document.getElementById("sl-view").innerText, bag:S.bag.slice(), title:S.title})');
+    ok(/TRAINEE SET/.test(s_0.txt) && /Training Vest/.test(s_0.txt), 'shop: opens on his rank, the Trainee set (E)');
+    ok(['shirt', 'cargo', 'runners', 'dagger'].every(i => s_0.bag.indexOf(i) >= 0) && s_0.title === 'new', 'shop: a new hunter owns the starter gear and the first title');
+    await shot('shop-01-gear-E');
+    await js('shopItem("vest")');
+    ok(/Buy · 80/i.test(await js('document.getElementById("sl-ov").innerText')), 'shop: the Training Vest costs 80 Gold');
+    await shot('shop-02-item');
+    // try on: shown on the hunter, never equipped or owned until bought
+    await js('tryOn("vest")'); await wait(200);
+    const s_t = await js('({tab:S.tab, tryOn:SH.tryOn, chest:S.equip.chest, own:S.bag.indexOf("vest")>=0, txt:document.getElementById("sl-view").innerText})');
+    ok(s_t.tab === 'inv' && s_t.tryOn === 'vest' && s_t.chest !== 'vest' && !s_t.own && /TRYING ON/.test(s_t.txt), 'try on: the Inventory with the vest on the hunter, not equipped, not owned', s_t);
+    await shot('shop-03-try-on');
+    await js('go("status")');
+    ok(await js('SH.tryOn === null'), 'try on: leaving the Inventory takes it off again');
+    await js('buy("vest")'); await wait(200);
+    ok(await js('S.gold === 920 && S.bag.indexOf("vest") >= 0 && /Item bought/.test(document.getElementById("sl-ov").innerText)'), 'buy: −80 Gold, the vest is in the bag');
+    await js('Array.prototype.filter.call(document.querySelectorAll("#sl-ov button"),function(b){return /Equip now/.test(b.textContent)})[0].click()'); await wait(300);
+    ok(await js('S.equip.chest === "vest" && S.tab === "inv"'), 'buy: Equip now puts it on');
+    ok(await js('localStorage.getItem("lrpg.t7.state").indexOf("\\"vest\\"") >= 0'), 'buy: saved on the phone');
+    await js('buy("vest")');
+    ok(await js('S.gold === 920'), 'buy: an item he owns is not sold twice');
+    // the rank lock
+    await js('shopTo("gear"); shopRank("S"); shopItem("mcrown")');
+    ok(/Locked/i.test(await js('document.getElementById("sl-ov").innerText')), 'rank lock: S-Rank gear says Locked at level ' + await js('S.level'));
+    await js('closeOv(); S.gold = 99999; buy("mcrown")');
+    ok(await js('S.bag.indexOf("mcrown") < 0 && S.gold === 99999'), 'rank lock: it cannot be bought even with the gold');
+    await shot('shop-04-locked-S');
+    await js('closeOv(); shopRank("E"); buy("headband")');
+    ok(await js('S.bag.indexOf("headband") < 0'), 'chest-only items are never sold');
+    // Tino's rule: an item that did not pass the fit check is never shown or sold
+    await js('delete FIT_PASS.hood; shopRank("E")');
+    const s_f = await js('({txt:document.getElementById("sl-view").innerText})');
+    await js('buy("hood")');
+    ok(!/Hunter's Hood/.test(s_f.txt) && await js('S.bag.indexOf("hood") < 0'), 'fit check: the hood, taken out of FIT_PASS, is not shown and not sold');
+    await js('FIT_PASS.hood = true');
+    noErrors('shop gear');
+    // pets
+    await js('S.gold = 1000; shopTo("pets")');
+    ok(/Gel Slime|Slime/.test(await js('document.getElementById("sl-view").innerText')), 'pets: the list shows');
+    await js('buyPet("slime")'); await wait(200);
+    const s_p = await js('({pets:S.pets.slice(), pet:S.pet, gold:S.gold, vit:gearOf("VIT")})');
+    ok(s_p.pets.indexOf('slime') >= 0 && s_p.pet === 'slime' && s_p.gold === 900, 'pets: bought for 100 Gold, it follows him at once', s_p);
+    ok(s_p.vit >= 2, 'pets: its VIT +1 adds to the vest\'s VIT +1', s_p);
+    await js('buyPet("bat")');
+    ok(await js('S.pets.indexOf("bat") < 0'), 'pets: an earned pet (the bat) is never sold');
+    await shot('shop-05-pets');
+    await js('go("inv")');
+    ok(/COMPANION/.test(await js('document.getElementById("sl-view").innerText')) && /Slime/.test(await js('document.querySelector(".sh-pet").innerText')), 'Inventory: the COMPANION line names the pet');
+    await shot('shop-06-inv-pet');
+    await js('setPet(null)');
+    ok(await js('S.pet === null && /No pet yet/.test(document.querySelector(".sh-pet").innerText)'), 'pets: sent home');
+    noErrors('pets');
+    // titles
+    await js('S.level = 12; S.gold = 1000; go("status")');
+    await js('document.querySelector(".sl-kv .sh-link").click()'); await wait(200);
+    ok(await js('S.tab === "shop" && SH.tab === "titles"'), 'Status: the TITLE line opens the titles');
+    await js('buyTitle("slayer")'); await wait(100);
+    ok(await js('S.gold === 800 && S.title === "slayer"'), 'titles: Wolf Slayer bought for 200, in use at once', await js('[S.gold, S.title]'));
+    await shot('shop-07-titles');
+    await js('useTitle("new"); go("status")');
+    ok(/The New Hunter|New/.test(await js('document.querySelector(".sl-kv").innerText')) && await js('S.title === "new"'), 'titles: switched back, Status shows it');
+    await js('buyTitle("national")');
+    ok(await js('S.titles.indexOf("national") < 0'), 'titles: an S-Rank title is locked at level 12');
+    noErrors('titles');
+    // Shop chests: one item he does not own, no gold, one of each a day
+    await js('S.gold = 1000; shopTo("chests")');
+    await shot('shop-08-chests');
+    const nBag = await js('S.bag.length');
+    await js('buyCrate(0)'); await wait(300);
+    ok(/SUPPLY CRATE/.test(await js('document.getElementById("sl-ov").innerText')) && await js('S.gold === 880'), 'Supply Crate: −120 Gold, it opens');
+    await shot('shop-09-crate-open');
+    const ci = await js('S.chests.length - 1');
+    await js('crack(' + ci + ')'); await wait(200);
+    await shot('shop-10-crate-loot');
+    await js('collect(' + ci + ', false)'); await wait(200);
+    const s_c = await js('({n:S.bag.length, it:S.bag[S.bag.length-1], r:ITEMS[S.bag[S.bag.length-1]].r, gold:S.gold})');
+    ok(s_c.n === nBag + 1 && (s_c.r === 'E' || s_c.r === 'D') && s_c.gold === 880, 'Supply Crate: an E or D item in the bag, no gold', s_c);
+    await js('buyCrate(0)');
+    ok(await js('S.gold === 880 && Rules.crateWhy(PLAN, S, CAT, "crate", FIT_PASS, S.day) === "tomorrow"'), 'Supply Crate: one a day');
+    await js('buyCrate(1)');
+    ok(await js('S.gold === 880'), 'Hunter\'s Cache: locked below C-Rank');
+    // every chest kind opens, with its own name and colour
+    const kinds = ['rank', 'start', 'streak', 'hard', 'crate', 'cache', 'vault'];
+    for (const k of kinds) {
+      await js('S.chests = [Rules.newChest("' + k + '", "C", "the test")]; go("inv"); openChest(0)'); await wait(200);
+      const s_k = await js('({h:document.querySelector("#sl-ov .sl-win-title").innerText, st:document.getElementById("sl-chest").getAttribute("style")||"", col:CHESTS["' + k + '"].col, want:chestName(S.chests[0]).toUpperCase()})');
+      ok(s_k.h === s_k.want && (!s_k.col || s_k.st.indexOf(s_k.col) >= 0), 'chest ' + k + ': "' + s_k.want + '"' + (s_k.col ? ' in ' + s_k.col : ''), s_k);
+      await js('crack(0)'); await wait(150);
+      await shot('shop-11-chest-' + k);
+      await js('collect(0, false)'); await wait(150);
+      ok(await js('S.chests.length === 0 && S.opened[0].kind === "' + k + '"'), 'chest ' + k + ': collected');
+    }
+    noErrors('shop chests');
+
     // ================= 4. side by side with the mockup =================
     if (MOCKUP) {
-      const pairs = ['Status', 'Daily Quest', 'To-dos: side quests', 'New to-do: pick a date', 'Inventory: gear and 3D hunter', 'Shop (empty in v1)', 'Streak and Hard Mode', 'Settings', 'Penalty quest', 'Awakening (first open)'];
+      const pairs = ['Status', 'Daily Quest', 'To-dos: side quests', 'New to-do: pick a date', 'Inventory: gear and 3D hunter', 'Shop: gear, E-Rank hunter with 340 Gold', 'Shop: pets', 'Shop: titles', 'Shop: chests (buy a Supply Crate)','Streak and Hard Mode', 'Settings', 'Penalty quest', 'Awakening (first open)'];
       for (const name of pairs) {
         await open(web.url + '/index.html?demo=1&nosw=1#ember');
         await until('window.S', 5000);

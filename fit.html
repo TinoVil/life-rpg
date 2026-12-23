@@ -26,33 +26,45 @@
 <body>
 <header>
   <h1>FIT CHECK</h1>
-  <div>Every item on the hunter, one at a time. The numbers come from the last full check (tools/fitcheck.cjs); green passed, red failed and is kept out of the app.</div>
+  <div>Every item and pet on the hunter, one at a time. The numbers come from the last full check (tools/fitcheck.cjs); green passed, red failed and is kept out of the app.</div>
 </header>
 <div id="stage"></div>
 <div id="bar"></div>
 <div id="out">Loading the hunter...</div>
 <script>
 // the test screen kept for Tino: tap an item to see it alone, or Cycle to see each in turn (2.4 s each)
-var ITEMS = { hood: 'head', helm: 'head', shirt: 'chest', plate: 'chest', coat: 'chest', wraps: 'hands', gaunt: 'hands', cargo: 'legs', greaves: 'legs', runners: 'feet', boots: 'feet', cloak: 'back', dagger: 'main', fang: 'main', sword: 'main', shield: 'off', killer: 'off', tome: 'off', pendant: 'neck', ring: 'ring' };
+var ITEMS = { hood: 'head', helm: 'head', goggles: 'head', smask: 'head', horns: 'head', mcrown: 'head', headband: 'head',
+  shirt: 'chest', plate: 'chest', coat: 'chest', vest: 'chest', sjacket: 'chest', ecuirass: 'chest', mmail: 'chest', dragon: 'chest',
+  wraps: 'hands', gaunt: 'hands', lgloves: 'hands', bracers: 'hands', efists: 'hands', mhands: 'hands', stormbr: 'hands',
+  cargo: 'legs', greaves: 'legs', track: 'legs', trail: 'legs', sleggings: 'legs', egreaves: 'legs', mlegs: 'legs', wraith: 'legs',
+  runners: 'feet', boots: 'feet', hightops: 'feet', tboots: 'feet', sboots: 'feet', eboots: 'feet', mboots: 'feet', windrun: 'feet',
+  cloak: 'back', gcape: 'back', ecape: 'back', mmantle: 'back', pack: 'back', quiver: 'back', sheaths: 'back',
+  dagger: 'main', fang: 'main', sword: 'main', bokken: 'main', hatchet: 'main', ksword: 'main', nblade: 'main', mblade: 'main',
+  shield: 'off', killer: 'off', tome: 'off', buckler: 'off', eshield: 'off', mtome: 'off', lantern: 'off',
+  pendant: 'neck', tag: 'neck', charm: 'neck', amulet: 'neck', eheart: 'neck', mneck: 'neck', coin: 'neck',
+  ring: 'ring', band: 'ring', sigring: 'ring', sring: 'ring', ering: 'ring', mring: 'ring', first: 'ring' };
+// the pets: floor pets by his left foot, the others at his left shoulder
+var PETS = ['slime', 'fox', 'wolf', 'bat', 'wisp', 'owl', 'hawk', 'drake', 'phoenix', 'shade'];
 var EMPTY = { head: null, chest: null, hands: null, legs: null, feet: null, back: null, main: null, off: null, neck: null, ring: null };
 var cyc = null;
 function eqOf(id) { var e = Object.assign({}, EMPTY); if (id) { e[ITEMS[id]] = id; } return e; }
 function show(id) {
   var H = window.Hero; if (!H) { return; }
-  H.fitCheck.set(eqOf(id)); H.fitCheck.end();
+  var pet = PETS.indexOf(id) >= 0;
+  H.fitCheck.set(eqOf(pet ? null : id)); H.fitCheck.pet(pet ? id : null); H.fitCheck.end();
   var r = (window.FIT_REPORT || {})[id];
   document.getElementById('out').textContent = id ? (id + (window.FIT_PASS && window.FIT_PASS[id] ? '  PASSED' : '  NOT PASSED') + (r ? '\n' + r : '')) : 'Bare hunter';
 }
 function cycle() {
   if (cyc) { clearInterval(cyc); cyc = null; return; }
-  var ids = Object.keys(ITEMS), i = 0;
+  var ids = Object.keys(ITEMS).concat(PETS), i = 0;
   show(ids[0]);
   cyc = setInterval(function () { i = (i + 1) % ids.length; show(ids[i]); }, 2400);
 }
 window.heroReady = function () {
   window.Hero.attach(document.getElementById('stage'), null);
   var bar = document.getElementById('bar'), h = '<button onclick="show(null)">Bare</button><button onclick="cycle()">Cycle</button>';
-  Object.keys(ITEMS).forEach(function (id) {
+  Object.keys(ITEMS).concat(PETS).forEach(function (id) {
     var c = window.FIT_PASS ? (window.FIT_PASS[id] ? 'pass' : 'fail') : '';
     h += '<button class="' + c + '" onclick="show(\'' + id + '\')">' + id + '</button>';
   });

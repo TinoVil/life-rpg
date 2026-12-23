@@ -65,8 +65,8 @@ var PLAN = Store.plan();
 var RANK_FROM = Rules.ranks(PLAN);
 var DEMO = Store.demo;
 
-/* gear: made-up example items. The 3D look of each one is in the module script at the bottom (same ids). */
-var RC = { E: '#9aa6b2', D: '#5fd38a', C: '#3ec6ff', B: '#a070ff', A: '#ffa040', S: '#ff4d6d' };
+/* gear: rank colours and slots. The 3D look of each item is in js/hunter.js and js/garments.js (same ids as the catalogue). */
+var RC ={ E: '#9aa6b2', D: '#5fd38a', C: '#3ec6ff', B: '#a070ff', A: '#ffa040', S: '#ff4d6d' };
 var SLOT_L = ['head', 'chest', 'hands', 'legs', 'feet'];
 var SLOT_R = ['back', 'main', 'off', 'neck', 'ring'];
 var SLOT_N = { head: 'HEAD', chest: 'CHEST', hands: 'HANDS', legs: 'LEGS', feet: 'FEET', back: 'BACK', main: 'MAIN', off: 'OFF-HAND', neck: 'NECK', ring: 'RING' };
@@ -85,28 +85,8 @@ var SLOT_IC = {
   tome: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M12 7v4M10 9h4"/>',
   dagger: '<path d="M19 5l-8 8M9 13l2 2M10 14l-5 5"/>'
 };
-var ITEMS = {
-  hood: { n: "Hunter's Hood", slot: 'head', r: 'E', b: { SEN: 1 }, d: 'Keeps the rain and the noise out.' },
-  helm: { n: 'Knight Helm', slot: 'head', r: 'C', b: { VIT: 2 }, d: 'Heavy, with a glowing eye slit.' },
-  shirt: { n: 'Training Shirt', slot: 'chest', r: 'E', b: {}, d: 'Where every hunter starts.' },
-  plate: { n: 'Steel Breastplate', slot: 'chest', r: 'C', b: { VIT: 2 }, d: 'Steel chest and shoulder guards.' },
-  coat: { n: 'Black Hunter Coat', slot: 'chest', r: 'B', b: { AGI: 3 }, d: 'Long, light and quiet.' },
-  wraps: { n: 'Wrist Wraps', slot: 'hands', r: 'E', b: { STR: 1 }, d: 'Cloth wraps for training.' },
-  gaunt: { n: 'Shadow Gauntlets', slot: 'hands', r: 'B', b: { STR: 3 }, d: 'Dark steel with violet runes.' },
-  cargo: { n: 'Cargo Trousers', slot: 'legs', r: 'E', b: {}, d: 'Plenty of pockets.' },
-  greaves: { n: 'Plated Greaves', slot: 'legs', r: 'C', b: { VIT: 1 }, d: 'Steel plates on knees and shins.' },
-  runners: { n: 'Running Shoes', slot: 'feet', r: 'E', b: { AGI: 1 }, d: 'Light, with a blue stripe.' },
-  boots: { n: 'Steel Boots', slot: 'feet', r: 'C', b: { VIT: 1 }, d: 'Heavy boots up to the shin.' },
-  cloak: { n: 'Shadow Cloak', slot: 'back', r: 'A', b: { SEN: 3 }, d: 'Moves on a wind nobody feels.' },
-  dagger: { n: 'Iron Dagger', slot: 'main', r: 'E', b: { STR: 1 }, d: 'A plain blade, held low.' },
-  fang: { n: 'Venom Fang', slot: 'main', r: 'C', b: { AGI: 2 }, d: 'A curved violet dagger.' },
-  sword: { n: "Demon King's Longsword", slot: 'main', r: 'A', b: { STR: 4 }, d: 'Black steel with a burning rune.' },
-  shield: { n: 'Wooden Shield', slot: 'off', r: 'E', b: { VIT: 1 }, d: 'Round, with a steel rim.' },
-  killer: { n: 'Knight Killer', slot: 'off', r: 'B', b: { AGI: 2 }, ic: 'dagger', d: 'A second dagger, for two hands.' },
-  tome: { n: 'Rune Tome', slot: 'off', r: 'C', b: { INT: 3 }, ic: 'tome', d: 'Floats beside your hand.' },
-  pendant: { n: 'Pendant of Focus', slot: 'neck', r: 'C', b: { SEN: 2 }, d: 'A blue crystal that turns slowly.' },
-  ring: { n: 'Ring of Stamina', slot: 'ring', r: 'D', b: { VIT: 1 }, d: 'A gold ring with a green stone.' }
-};
+/* the catalogue (shop and loot, 23 Dec): 74 items, 10 pets, 19 titles, 3 Shop chests, 7 chest kinds, in js/items.js */
+var CAT = window.CATALOG, ITEMS = CAT.ITEMS, SETS = CAT.SETS, PETS = CAT.PETS, TITLES = CAT.TITLES, CRATES = CAT.CRATES, CHESTS = CAT.CHESTS;
 function iconOf(id, slot) {
   var k = id ? (ITEMS[id].ic || ITEMS[id].slot) : slot;
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + SLOT_IC[k] + '</svg>';
@@ -116,11 +96,8 @@ function bonusText(b) {
   for (var k in b) { t.push(k + ' +' + b[k]); }
   return t.length ? t.join(' · ') : 'no bonus';
 }
-function gearOf(stat) {
-  var t = 0;
-  for (var s in S.equip) { var id = S.equip[s]; if (id && ITEMS[id].b[stat]) { t += ITEMS[id].b[stat]; } }
-  return t;
-}
+/* the gear bonus: what he wears, plus the pet that follows him */
+function gearOf(stat) { return Rules.gearBonus(S, CAT, stat, window.FIT_PASS || null); }
 
 var S;
 /* the demo hunter (?demo=1 only): the mockup's example state, for showing the app and for the tests */
@@ -130,7 +107,9 @@ function initState() {
   S.level = 4; S.exp = 120; S.gold = 340; S.streak = 13; S.best = 21; S.created = Rules.addDays(today, -22);
   S.stats = { STR: { v: 12, xp: 40 }, VIT: { v: 10, xp: 70 }, AGI: { v: 11, xp: 20 }, INT: { v: 13, xp: 55 }, SEN: { v: 9, xp: 85 } };
   S.equip.main = 'dagger';
-  S.bag = Rules.STARTERS.concat(Object.keys(ITEMS).filter(function (id) { return Rules.STARTERS.indexOf(id) < 0 && fitOk(id); }));
+  // the shop's demo state (made up, as the mockup): the starter gear, a hood and wraps; Newly Awakened and Early Riser; no pet yet
+  S.bag = ['shirt', 'cargo', 'runners', 'dagger', 'hood', 'wraps'];
+  S.title = 'new'; S.titles = ['new', 'early']; S.pets = []; S.pet = null; S.crates = {};
   S.health = { synced: true, at: '07:10', steps: 6240, sleep: 430, workout: 0, mindful: 0 };
   S.custom = [{ id: 'h1', hidden: true, cover: 'Project Shadow', tpl: 'quit', kind: 'quit', stat: 'VIT', slot: 'pm', exp: 20, gold: 10 }];
   S.clean = { h1: 12 };
@@ -164,6 +143,22 @@ function need(l) { return Rules.need(l, PLAN); }
 function rankOf(l) { return Rules.rankOf(l, PLAN); }
 /* every item is fit-checked before release (Tino's rule): only items in FIT_PASS are shown or dropped */
 function fitOk(id) { return Rules.STARTERS.indexOf(id) >= 0 || !window.FIT_PASS || !!window.FIT_PASS[id]; }
+/* the shop (job 113, 23 Dec). Pets pass the fit check by their id too. SH is the Shop's screen state, never saved */
+var SH = { tab: 'gear', rank: null, tryOn: null };
+function petOk(id) { return !!id && !!PETS[id] && (!window.FIT_PASS || !!window.FIT_PASS[id]); }
+function canRank(r) { return Rules.canRank(S, r, PLAN); }
+function owned(id) { return S.bag.indexOf(id) >= 0; }
+/* the items of a rank from a source (shop or chest): only those that passed the fit check are shown */
+function idsOf(rank, src) { return Object.keys(ITEMS).filter(function (id) { return ITEMS[id].r === rank && ITEMS[id].src === src && fitOk(id); }); }
+function hasTitle(id) { return Rules.hasTitle(S, CAT, id); }
+function coinP(p) { return '<span class="sh-p">' + IC.coin + n0(p) + '</span>'; }
+/* a chest's kind, name and colour (Supply Crate grey, Hunter's Cache blue, Monarch's Vault gold, Streak chest flame, Hard Mode red) */
+function chestKind(c) { return c && CHESTS[c.kind] ? c.kind : 'rank'; }
+function chestName(c) { var k = chestKind(c); return k === 'rank' ? c.tier + ' Chest' : CHESTS[k].n; }
+function chestPic(c, cls, id) {
+  var col = CHESTS[chestKind(c)].col;
+  return chestSvg(cls).replace('<svg class', '<svg' + (id ? ' id="' + id + '"' : '') + (col ? ' style="--sys-2:' + col + ';--sys:' + col + ';filter:drop-shadow(0 0 8px ' + col + ')"' : '') + ' class');
+}
 function realName(q) { return Store.priv.names[q.id] || q.name || ''; }
 function Q(id) { for (var i = 0; i < S.quests.length; i++) { if (S.quests[i].id === id) { return S.quests[i]; } } return null; }
 function pct(a, b) { return Math.max(0, Math.min(100, Math.round(a / b * 100))); }
@@ -183,6 +178,9 @@ function render() {
   var v = document.getElementById('sl-view');
   var top = v.scrollTop;
   var html = '';
+  // titles: one earned since the last look is kept for good; a set title goes when the set is no longer worn
+  announceTitles(Rules.earnTitles(S, CAT));
+  Rules.titleOf(S, CAT);
   if (S.tab === 'status') { html = viewStatus(); }
   if (S.tab === 'quests') { html = viewQuests(); }
   if (S.tab === 'inv') { html = viewInv(); }
@@ -207,7 +205,18 @@ function bannerView() {
 function heroAttach() {
   if (!window.Hero || !S) { return; }
   window.Hero.attach(document.getElementById('hero-stage'), document.getElementById('hero-head'));
-  window.Hero.wear(S.equip, S.look);
+  var eq = S.equip;
+  // trying on from the Shop: shown on the hunter, never equipped until bought
+  if (SH.tryOn && ITEMS[SH.tryOn]) { eq = {}; for (var s in S.equip) { eq[s] = S.equip[s]; } eq[ITEMS[SH.tryOn].slot] = SH.tryOn; }
+  window.Hero.wear(eq, S.look);
+  // the pet that follows him (window.Hero.pet comes with the pets' 3D shapes)
+  if (window.Hero.pet) { window.Hero.pet(petOk(S.pet) ? S.pet : null); }
+}
+/* a title earned: a toast once (not in the demo, whose made-up hunter has them all) */
+function announceTitles(list) {
+  if (!list.length || DEMO) { return; }
+  var t = 'NEW TITLE · ' + list.map(function (id) { return esc(TITLES[id].n).toUpperCase(); }).join(' · ');
+  setTimeout(function () { toast(t); }, 2600);
 }
 window.heroReady = function () { heroAttach(); };
 function renderTabs() {
@@ -223,6 +232,7 @@ function renderTabs() {
 }
 function go(tab) {
   if (S.tab !== tab) { document.getElementById('sl-view').scrollTop = 0; }
+  SH.tryOn = null;
   S.tab = tab; closeOv(); render();
 }
 
@@ -233,7 +243,7 @@ function viewStatus() {
     '<section class="sl-win"><div class="sl-win-title">HUNTER</div>' +
     '<div class="sl-hunter"><button class="sl-portrait" onclick="go(\'inv\')" aria-label="Open the inventory"><div class="sl-headshot" id="hero-head">' + lookSvg(S.look) + '</div></button><div>' +
     '<div class="sl-lvl"><span class="sl-lvl-n">' + S.level + '</span><span class="sl-lvl-l">LEVEL</span></div>' +
-    '<dl class="sl-kv"><dt>NAME</dt><dd>' + esc(S.name) + '</dd><dt>RANK</dt><dd>' + r + '-Rank Hunter</dd><dt>TITLE</dt><dd>' + (S.level >= 10 ? 'One Who Persists' : 'Newly Awakened') + '</dd></dl>' +
+    '<dl class="sl-kv"><dt>NAME</dt><dd>' + esc(S.name) + '</dd><dt>RANK</dt><dd>' + r + '-Rank Hunter</dd><dt>TITLE</dt><dd><button class="sh-link" style="color:' + RC[TITLES[S.title].r] + '" onclick="shopTo(\'titles\')" aria-label="Change your title">' + TITLES[S.title].n + ' ›</button></dd></dl>' +
     '</div></div>' +
     '<div class="sl-exp"><div class="sl-exp-t"><span>EXP</span><span>' + S.exp + ' / ' + need(S.level) + '</span></div><div class="sl-bar"><i style="width:' + pct(S.exp, need(S.level)) + '%"></i></div></div>' +
     '<div class="sl-chips">' +
@@ -913,7 +923,7 @@ function bagView() {
   var h = '<section class="sl-win"><div class="sl-win-title">BAG</div><div class="bag-h"><span class="sl-label">' + (S.eqSlot ? SLOT_W[S.eqSlot] : 'All gear') + ' · ' + list.length + '</span>' +
     (S.eqSlot ? '<button class="bag-all" onclick="selSlot(null)">Show all</button>' : '') + '</div>';
   if (!list.length) {
-    h += '<div class="sl-empty"><b>Nothing for this slot yet</b>Chests can drop it.</div>';
+    h += '<div class="sl-empty"><b>Nothing for this slot yet</b>Buy it in the Shop, or find it in a chest.<br><button class="sl-btn sl-btn-sm" style="margin-top:10px" onclick="shopTo(\'gear\')">Open the Shop</button></div>';
   } else {
     h += '<div class="bag-grid">';
     for (var j = 0; j < list.length; j++) {
@@ -926,15 +936,16 @@ function bagView() {
   return h + '</section>';
 }
 function selSlot(sl) {
+  SH.tryOn = null;
   if (sl === null || S.eqSlot === sl) { S.eqSlot = null; S.eqItem = null; }
   else { S.eqSlot = sl; S.eqItem = S.equip[sl] || null; }
   render();
 }
-function selItem(id) { S.eqItem = id; render(); }
+function selItem(id) { SH.tryOn = null; S.eqItem = id; render(); }
 function equip(id) {
   var it = ITEMS[id];
-  if (!it || !fitOk(id)) { toast('NOT AVAILABLE'); return; }
-  S.equip[it.slot] = id; S.eqItem = id;
+  if (!it || !fitOk(id) || !owned(id)) { toast('NOT AVAILABLE'); return; }
+  S.equip[it.slot] = id; S.eqItem = id; SH.tryOn = null;
   render();
   var v = document.getElementById('sl-view');
   if (v.scrollTo) { v.scrollTo({ top: 0, behavior: 'smooth' }); } else { v.scrollTop = 0; }
@@ -969,7 +980,7 @@ function viewInv() {
     '<div class="eq-wrap"><div class="eq-stage" id="hero-stage"><div class="eq-fallback">Loading the 3D hunter...<small>The first time takes a few seconds.</small></div></div>' +
     '<div class="eq-col is-l">' + eqSlots(SLOT_L) + '</div><div class="eq-col is-r">' + eqSlots(SLOT_R) + '</div>' +
     '<div class="eq-hint">Drag to turn</div></div>' +
-    '<div class="eq-bonus">' + gearLine() + '</div>' + eqDetail() + '</section>' +
+    '<div class="eq-bonus">' + gearLine() + '</div>' + tryStrip() + petLine() + (SH.tryOn ? '' : eqDetail()) + '</section>' +
     bagView() +
     '<section class="sl-win"><div class="sl-win-title">GOLD</div><div class="sl-goldbig">' + IC.coin + '<b>' + n0(S.gold) + '</b><span>GOLD</span></div></section>' +
     '<section class="sl-win"><div class="sl-win-title">CHESTS</div>';
@@ -977,28 +988,202 @@ function viewInv() {
     h += '<div class="sl-empty"><b>No chests to open</b>You get one at every level-up, and at streak days 7, 14, 30 and 66.</div>';
   } else {
     for (var i = 0; i < S.chests.length; i++) {
-      h += '<div class="sl-chest-row">' + chestSvg('') + '<div><b>' + S.chests[i].tier + ' Chest</b><small>From ' + esc(S.chests[i].from) + '</small></div>' +
+      h += '<div class="sl-chest-row">' + chestPic(S.chests[i], '') + '<div><b>' + esc(chestName(S.chests[i])) + '</b><small>From ' + esc(S.chests[i].from) + '</small></div>' +
         '<button class="sl-btn sl-btn-sm" onclick="openChest(' + i + ')">Open</button></div>';
     }
   }
   if (S.opened.length) {
-    h += '<div class="sl-log">Last opened: ' + S.opened[0].tier + ' Chest, +' + S.opened[0].gold + ' Gold</div>';
+    var o = S.opened[0];
+    h += '<div class="sl-log">Last opened: ' + esc(chestName(o)) + (o.gold ? ', +' + o.gold + ' Gold' : '') + '</div>';
   }
   h += '</section></div>';
   return h;
 }
 
+/* ---------- Inventory: the try-on strip and the pet line ---------- */
+function tryStrip() {
+  if (!SH.tryOn || !ITEMS[SH.tryOn]) { return ''; }
+  var id = SH.tryOn, it = ITEMS[id], act;
+  if (it.src === 'chest') { act = '<span class="sh-p is-no">Chest only</span>'; }
+  else if (!canRank(it.r)) { act = '<span class="sh-p is-no">' + it.r + '-Rank, level ' + RANK_FROM[it.r] + '</span>'; }
+  else if (S.gold < it.p) { act = '<span class="sh-p is-no">Need ' + n0(it.p - S.gold) + ' more</span>'; }
+  else { act = '<button class="sl-btn sl-btn-sm" onclick="buy(\'' + id + '\')">Buy · ' + n0(it.p) + '</button>'; }
+  return '<div class="sh-try" style="--rc:' + RC[it.r] + '"><div><small>TRYING ON · not yours yet</small><b>' + it.n + '</b><span>' + it.r + '-Rank · ' + SLOT_W[it.slot] + ' · ' + bonusText(it.b) + '</span></div>' +
+    '<div class="sh-try-b">' + act + '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="shopBack(\'' + id + '\')">Back to shop</button></div></div>';
+}
+function petLine() {
+  var p = petOk(S.pet) ? PETS[S.pet] : null;
+  return '<button class="sh-pet" onclick="shopTo(\'pets\')"' + (p ? ' style="--rc:' + RC[p.r] + '"' : '') + '>' + IC.paw +
+    '<span><small>COMPANION</small><b>' + (p ? p.n + ' · ' + bonusText(p.b) : 'No pet yet') + '</b></span><i>' + (p ? 'Change ›' : 'Pets ›') + '</i></button>';
+}
+
+/* ---------- Shop: gear by rank, pets, titles, chests (job 113, 23 Dec; the rules are in Rules: buy, buyPet, buyTitle, buyCrate) ---------- */
+function shopTo(tab) { SH.tab = tab; go('shop'); }
+function shopTab(tab) { SH.tab = tab; document.getElementById('sl-view').scrollTop = 0; render(); }
+function shopRank(r) { SH.rank = r; render(); }
+function shopBack(id) { SH.tab = 'gear'; SH.rank = ITEMS[id].r; go('shop'); }
+function shopRow(id) {
+  var it = ITEMS[id], st;
+  if (owned(id)) { st = '<span class="sh-p is-own">' + (S.equip[it.slot] === id ? 'ON' : 'OWNED') + '</span>'; }
+  else if (it.src === 'chest') { st = '<span class="sh-p is-no">CHEST ONLY</span>'; }
+  else { st = coinP(it.p).replace('sh-p', 'sh-p' + (!canRank(it.r) || S.gold < it.p ? ' is-dim' : '')); }
+  return '<button class="sh-row" style="--rc:' + RC[it.r] + '" onclick="shopItem(\'' + id + '\')"><span class="sh-ic">' + iconOf(id) + '</span>' +
+    '<span class="sh-t"><b>' + it.n + '</b><span>' + SLOT_W[it.slot] + ' · ' + bonusText(it.b) + '</span></span>' + st + '</button>';
+}
+function shopGear() {
+  var mine = rankOf(S.level), cur = SH.rank || mine, h = '<div class="sh-ranks">';
+  for (var i = 0; i < RANKS.length; i++) {
+    var r = RANKS[i];
+    h += '<button class="sh-rk' + (r === cur ? ' is-on' : '') + (canRank(r) ? '' : ' is-lock') + '" style="--rc:' + RC[r] + '" onclick="shopRank(\'' + r + '\')" aria-label="' + r + '-Rank gear">' + r + '</button>';
+  }
+  h += '</div>';
+  var ids = idsOf(cur, 'shop'), drops = idsOf(cur, 'chest'), have = 0, sum = 0;
+  for (var j = 0; j < ids.length; j++) { if (owned(ids[j])) { have++; } else { sum += ITEMS[ids[j]].p; } }
+  h += '<div class="sh-set"><b style="color:' + RC[cur] + '">' + cur + '-RANK · ' + SETS[cur].toUpperCase() + ' SET</b><span>' + have + ' / ' + ids.length + ' owned</span></div>';
+  if (!canRank(cur)) { h += '<div class="sh-lock">Locked. Reach ' + cur + '-Rank (level ' + RANK_FROM[cur] + ') to buy these. You can still look and try them on.</div>'; }
+  else if (sum > 0) { h += '<div class="sh-lock is-ok">The rest of this set costs ' + n0(sum) + ' Gold.' + (cur === 'E' || ids.length < 10 ? '' : ' All ten worn together give a title.') + '</div>'; }
+  // only items that passed the fit check are shown (Tino's rule)
+  if (!ids.length && !drops.length) { h += '<div class="sl-empty">Nothing of this rank is ready yet. It comes with a later update.</div>'; }
+  for (var k = 0; k < ids.length; k++) { h += shopRow(ids[k]); }
+  if (drops.length) {
+    h += '<div class="sh-sub">CHEST ONLY · drops from ' + cur + '-Rank chests and up</div>';
+    for (var m = 0; m < drops.length; m++) { h += shopRow(drops[m]); }
+  }
+  return h;
+}
+function shopItem(id) {
+  var it = ITEMS[id], act, note = '';
+  if (!it || !fitOk(id)) { return; }
+  if (owned(id)) {
+    act = S.equip[it.slot] === id ? '<button class="sl-btn sl-btn-ghost" disabled>Wearing it</button>'
+      : '<button class="sl-btn" onclick="closeOv();S.tab=\'inv\';S.eqSlot=\'' + it.slot + '\';equip(\'' + id + '\')">Equip</button>';
+  } else if (it.src === 'chest') {
+    act = '<button class="sl-btn sl-btn-ghost" disabled>Not for sale</button>';
+    note = 'Only chests drop this: ' + it.r + '-Rank chests and up, and the Shop chests of that rank.';
+  } else if (!canRank(it.r)) {
+    act = '<button class="sl-btn sl-btn-ghost" disabled>Locked</button>';
+    note = 'Reach ' + it.r + '-Rank (level ' + RANK_FROM[it.r] + ') to buy it. You are level ' + S.level + '.';
+  } else if (S.gold < it.p) {
+    act = '<button class="sl-btn sl-btn-ghost" disabled>Buy · ' + n0(it.p) + '</button>';
+    note = 'You need ' + n0(it.p - S.gold) + ' more Gold.';
+  } else {
+    act = '<button class="sl-btn" onclick="buy(\'' + id + '\')">Buy · ' + n0(it.p) + ' Gold</button>';
+    note = 'You have ' + n0(S.gold) + ' Gold. After this: ' + n0(S.gold - it.p) + '.';
+  }
+  var now = S.equip[it.slot] ? ITEMS[S.equip[it.slot]] : null;
+  sheet(it.r + '-RANK ' + SLOT_N[it.slot],
+    '<div class="sh-big" style="--rc:' + RC[it.r] + '"><div class="sh-ic">' + iconOf(id) + '</div><div class="sh-t"><b>' + it.n + '</b><span>' + bonusText(it.b) + '</span><span>' + it.d + '</span></div></div>' +
+    '<p class="sl-sys" style="text-align:left;font-size:12.5px">Now in this slot: ' + (now ? now.n + ' (' + bonusText(now.b) + ')' : 'nothing') + '.' + (note ? '<br>' + note : '') + '</p>' +
+    '<div class="sl-row2">' + (owned(id) ? '<button class="sl-btn sl-btn-ghost" onclick="closeOv()">Close</button>' : '<button class="sl-btn sl-btn-ghost" onclick="tryOn(\'' + id + '\')">Try on</button>') + act + '</div>');
+}
+/* try on: the Inventory with the item on the hunter and the "Trying on" strip; never equipped until bought */
+function tryOn(id) {
+  if (!ITEMS[id] || !fitOk(id)) { return; }
+  closeOv();
+  S.tab = 'inv'; S.eqSlot = null; S.eqItem = null; SH.tryOn = id;
+  render();
+  document.getElementById('sl-view').scrollTop = 0;
+  if (window.Hero) { window.Hero.flash(ITEMS[id].slot); }
+}
+function buy(id) {
+  var it = ITEMS[id], r = Rules.buy(PLAN, S, CAT, id, window.FIT_PASS || null);
+  if (!r.ok) { toast(r.why === 'gold' ? 'NOT ENOUGH GOLD' : r.why === 'locked' ? 'LOCKED' : r.why === 'owned' ? 'ALREADY YOURS' : 'NOT FOR SALE'); return; }
+  SH.tryOn = null;
+  render();
+  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">SYSTEM</div>' +
+    '<div class="sl-loot"><b style="color:' + RC[it.r] + '">' + it.n + '</b><span>[Item bought. −' + n0(it.p) + ' Gold. You have ' + n0(S.gold) + ' left.]</span></div>' +
+    '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Later</button>' +
+    '<button class="sl-btn" onclick="closeOv();S.tab=\'inv\';S.eqSlot=\'' + it.slot + '\';equip(\'' + id + '\')">Equip now</button></div></section></div>');
+}
+function shopPets() {
+  var h = '<p class="sl-sys" style="text-align:left;font-size:12.5px">One pet follows your hunter. It adds a small bonus to your stats.</p>', n = 0;
+  for (var id in PETS) {
+    if (!petOk(id)) { continue; }
+    var p = PETS[id], has = S.pets.indexOf(id) >= 0, st;
+    n++;
+    if (has) {
+      st = S.pet === id ? '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="setPet(null)">Following</button>'
+        : '<button class="sl-btn sl-btn-sm" onclick="setPet(\'' + id + '\')">Follow me</button>';
+    } else if (!p.p) { st = '<span class="sh-p is-no">EARNED</span>'; }
+    else if (!canRank(p.r)) { st = '<span class="sh-p is-no">' + p.r + '-Rank</span>'; }
+    else if (S.gold < p.p) { st = coinP(p.p).replace('sh-p', 'sh-p is-dim'); }
+    else { st = '<button class="sl-btn sl-btn-sm" onclick="buyPet(\'' + id + '\')">' + n0(p.p) + '</button>'; }
+    h += '<div class="sh-row" style="--rc:' + RC[p.r] + '"><span class="sh-ic">' + IC.paw.replace(/stroke="[^"]*"/, 'stroke="currentColor"') + '</span>' +
+      '<span class="sh-t"><b>' + p.n + '</b><span>' + p.r + '-Rank · ' + bonusText(p.b) + '</span><span>' + (has || p.p ? p.d : p.how) + '</span></span>' + st + '</div>';
+  }
+  // only pets that passed the fit check are shown (Tino's rule)
+  if (!n) { h += '<div class="sl-empty">No pet is ready yet. They come with a later update.</div>'; }
+  return h;
+}
+function buyPet(id) {
+  var p = PETS[id], r = Rules.buyPet(PLAN, S, CAT, id, window.FIT_PASS || null);
+  if (!r.ok) { return; }
+  render(); toast(esc(p.n).toUpperCase() + ' JOINED YOU');
+}
+function setPet(id) { if (!Rules.setPet(S, id)) { return; } render(); toast(id ? 'NOW FOLLOWING YOU' : 'PET SENT HOME'); }
+function shopTitles() {
+  var h = '<p class="sl-sys" style="text-align:left;font-size:12.5px">Your title stands under your name on Status. It is a name only, with no stats. Most are earned in real life.</p>';
+  for (var id in TITLES) {
+    var t = TITLES[id], has = hasTitle(id), st;
+    if (has) {
+      st = S.title === id ? '<span class="sh-p is-own">IN USE</span>' : '<button class="sl-btn sl-btn-sm" onclick="useTitle(\'' + id + '\')">Use</button>';
+    } else if (!t.p) { st = '<span class="sh-p is-no">LOCKED</span>'; }
+    else if (!canRank(t.r)) { st = '<span class="sh-p is-no">' + t.r + '-Rank</span>'; }
+    else if (S.gold < t.p) { st = coinP(t.p).replace('sh-p', 'sh-p is-dim'); }
+    else { st = '<button class="sl-btn sl-btn-sm" onclick="buyTitle(\'' + id + '\')">' + n0(t.p) + '</button>'; }
+    h += '<div class="sh-row is-title" style="--rc:' + RC[t.r] + '"><span class="sh-ic">' + t.r + '</span>' +
+      '<span class="sh-t"><b>' + t.n + '</b><span>' + (t.p ? 'Sold in the Shop' : t.how) + '</span></span>' + st + '</div>';
+  }
+  return h;
+}
+function buyTitle(id) {
+  var t = TITLES[id], r = Rules.buyTitle(PLAN, S, CAT, id);
+  if (!r.ok) { return; }
+  render(); toast('TITLE: ' + esc(t.n).toUpperCase());
+}
+function useTitle(id) { if (Rules.useTitle(S, CAT, id)) { render(); toast('TITLE CHANGED'); } }
+function crateLoot(c) { return Rules.crateLeft(S, CAT, c.id, window.FIT_PASS || null); }
+function shopChests() {
+  var kinds = [
+    ['Rank chest', 'At every level-up. Gold, and 4 times in 10 an item of your rank or lower.', ''],
+    ['Starting chest', 'When the starting quests are done. Always a first item.', ''],
+    ['Streak chest', 'At streak days 7, 14, 30 and 66. More gold and always an item. Days 7, 30 and 66 bring a pet.', CHESTS.streak.col],
+    ['Hard Mode chest', '14 Hard Mode days in a row. Brings the Thunder Hawk.', CHESTS.hard.col]
+  ];
+  var h = '<div class="sh-sub" style="margin-top:0">SOLD HERE · one item you do not own, no gold</div>';
+  for (var i = 0; i < CRATES.length; i++) {
+    var c = CRATES[i], left = crateLoot(c).length, why = Rules.crateWhy(PLAN, S, CAT, c.id, window.FIT_PASS || null, S.day), st;
+    if (why === 'locked') { st = '<span class="sh-p is-no">' + c.need + '-Rank</span>'; }
+    else if (why === 'all found') { st = '<span class="sh-p is-own">ALL FOUND</span>'; }
+    else if (why === 'tomorrow') { st = '<span class="sh-p is-no">TOMORROW</span>'; }
+    else if (why) { st = coinP(c.p).replace('sh-p', 'sh-p is-dim'); }
+    else { st = '<button class="sl-btn sl-btn-sm" onclick="buyCrate(' + i + ')">' + n0(c.p) + '</button>'; }
+    h += '<div class="sh-row is-chest" style="--rc:' + c.col + '"><span class="sh-ic">' + chestSvg('') + '</span>' +
+      '<span class="sh-t"><b>' + c.n + '</b><span>An item of rank ' + c.ranks.join(' or ') + ' · ' + left + ' left to find</span><span>One a day. Chest-only items can be inside.</span></span>' + st + '</div>';
+  }
+  h += '<div class="sh-sub">EARNED · never sold</div>';
+  for (var j = 0; j < kinds.length; j++) {
+    h += '<div class="sh-row is-chest" style="--rc:' + (kinds[j][2] || 'var(--sys-2)') + '"><span class="sh-ic">' + chestSvg('') + '</span>' +
+      '<span class="sh-t"><b>' + kinds[j][0] + '</b><span>' + kinds[j][1] + '</span></span><span class="sh-p is-no">EARNED</span></div>';
+  }
+  return h;
+}
+function buyCrate(i) {
+  var r = Rules.buyCrate(PLAN, S, CAT, CRATES[i].id, window.FIT_PASS || null, S.day);
+  if (!r.ok) { return; }
+  render();
+  openChest(r.index);
+}
 function viewShop() {
+  var tabs = [['gear', 'Gear'], ['pets', 'Pets'], ['titles', 'Titles'], ['chests', 'Chests']], t = '';
+  for (var i = 0; i < tabs.length; i++) {
+    t += '<button class="hb-chip' + (SH.tab === tabs[i][0] ? ' is-on' : '') + '" onclick="shopTab(\'' + tabs[i][0] + '\')">' + tabs[i][1] + '</button>';
+  }
+  var body = SH.tab === 'pets' ? shopPets() : SH.tab === 'titles' ? shopTitles() : SH.tab === 'chests' ? shopChests() : shopGear();
   return '<div class="sl-page"><div class="sl-head"><div class="sl-head-t">SHOP</div></div>' +
     '<section class="sl-win"><div class="sl-win-title">SHOP</div>' +
-    '<div class="sl-goldbig" style="padding:0 0 4px">' + IC.coin + '<b style="font-size:30px">' + n0(S.gold) + '</b><span>GOLD</span></div>' +
-    '<div class="sl-empty"><b>The shop is empty for now</b>The System will stock it in a later update. Your gold stays yours until then.</div>' +
-    '<div class="sl-shelves">' +
-    '<div class="sl-shelf">' + IC.hanger + 'Clothing<small>LATER</small></div>' +
-    '<div class="sl-shelf">' + IC.paw + 'Pets<small>LATER</small></div>' +
-    '<div class="sl-shelf">' + IC.crown + 'Titles<small>LATER</small></div>' +
-    '<div class="sl-shelf">' + chestSvg('') .replace('<svg ', '<svg style="width:40px;height:34px;opacity:.55" ') + 'Chests<small>LATER</small></div>' +
-    '</div></section></div>';
+    '<div class="sl-goldbig" style="padding:0 0 4px">' + IC.coin + '<b style="font-size:30px">' + n0(S.gold) + '</b><span>GOLD · ' + rankOf(S.level) + '-RANK</span></div>' +
+    '<div class="sh-tabs">' + t + '</div>' + body + '</section></div>';
 }
 
 /* ================= actions ================= */
@@ -1026,14 +1211,15 @@ function complete(q) {
   toast('+' + q.exp + ' EXP · +' + q.gold + ' GOLD');
   gain(q.exp, q.stat);
   checkMin();
+  Rules.morning(S);   // every morning quest done: a day for the title Early Riser
   render();
 }
 // the minimum quest: when the MIN goals are cleared, today counts for the streak
 function checkMin() {
-  var k = Rules.keepMin(S);
+  // the streak chest (days 7, 14, 30, 66) and the Hard Mode chest (every 14 Hard Mode days in a row) come from Rules.keepMin
+  var k = Rules.keepMin(S, PLAN);
   if (!k) { return; }
-  if (k.mile) { S.chests.push({ tier: rankOf(S.level) + '-Rank', from: 'the ' + S.streak + '-day streak' }); }
-  setTimeout(function () { toast('MINIMUM CLEARED · STREAK ' + S.streak + (k.mile ? ' · CHEST' : '')); }, 1800);
+  setTimeout(function () { toast('MINIMUM CLEARED · STREAK ' + S.streak + (k.mile || k.hard ? ' · CHEST' : '')); }, 1800);
 }
 function cleanDay(id) { var q = Q(id); if (!q || q.done) { return; } q.clean += 1; S.clean[q.id] = q.clean; complete(q); }
 function startDone(id) {
@@ -1046,7 +1232,8 @@ function startDone(id) {
   toast('+' + s.exp + ' EXP' + (s.gold ? ' · +' + s.gold + ' GOLD' : ''));
   gain(s.exp, null);
   if (!left) {
-    S.chests.push({ tier: 'E-Rank', from: 'the starting quests' });
+    // the starting chest: 50 Gold and always a first item (the Red Headband or the Lucky Coin)
+    S.chests.push(Rules.newChest('start', 'E', 'the starting quests'));
     setTimeout(function () { toast('STARTING QUESTS DONE · CHEST'); }, 1700);
   }
   render();
@@ -1470,13 +1657,13 @@ function penDone() {
 }
 function claim() {
   checkMin();
-  S.claimed = true; S.gold += 50;
+  Rules.fullClear(S);   // +50 Gold once a day, and one more full clear (the title Full Clear Machine at 20)
   var mile = [7, 14, 30, 66].indexOf(S.streak) >= 0;
   render();
   showOv('<div class="sl-dim"></div><div class="sl-burst"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">NOTIFICATION</div>' +
     '<div class="sl-big" style="font-size:30px">QUEST COMPLETE</div><p class="sl-sys">[Daily Quest: <b>Preparations to grow stronger</b> is fully cleared.]</p>' +
     '<ul class="sl-rw"><li>' + IC.coin + '+50 Gold for the full clear</li><li>' + IC.flame + 'Streak: ' + S.streak + ' days (kept by the minimum quest)</li>' +
-    (mile ? '<li>' + chestSvg('').replace('<svg ', '<svg style="width:22px;height:20px" ') + S.streak + '-day milestone: ' + rankOf(S.level) + '-Rank Chest</li>' : '') + '</ul>' +
+    (mile ? '<li>' + chestSvg('').replace('<svg ', '<svg style="width:22px;height:20px" ') + S.streak + '-day milestone: Streak Chest</li>' : '') + '</ul>' +
     '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Close</button>' +
     (mile ? '<button class="sl-btn" onclick="go(\'inv\')">See chest</button>' : '<button class="sl-btn" onclick="go(\'status\')">Status</button>') + '</div></section></div>');
 }
@@ -1509,42 +1696,44 @@ function showLevelUp(from, to, oldR) {
     '</section></div>');
 }
 
+/* a chest of any kind (Rules.fillChest): rank, starting, streak (flame), Hard Mode (red), Supply Crate (grey),
+   Hunter's Cache (blue), Monarch's Vault (gold). What is inside is decided once, when it is first opened, and kept */
 function openChest(i) {
   var c = S.chests[i];
-  // what is inside is decided once, when it is first opened, and kept (so closing and opening again gives the same)
+  if (!c) { return; }
   if (c.gold == null) {
-    var roll = Rules.rollChest(c.tier, ITEMS, window.FIT_PASS || null, S.bag);
-    c.gold = roll.gold; if (!c.item) { c.item = roll.item; }
+    Rules.fillChest(PLAN, S, CAT, c, window.FIT_PASS || null);
     if (!DEMO) { Store.save(S); }
   }
   if (c.item && !fitOk(c.item)) { c.item = null; }
-  var g = c.gold;
-  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">' + c.tier.toUpperCase() + ' CHEST</div>' +
-    chestSvg('sl-chestbig is-shake').replace('<svg class', '<svg id="sl-chest" class') +
+  if (c.pet && !petOk(c.pet)) { c.pet = null; }
+  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">' + esc(chestName(c)).toUpperCase() + '</div>' +
+    chestPic(c, 'sl-chestbig is-shake', 'sl-chest') +
     '<div class="sl-loot" id="sl-loot"><span>From ' + c.from + '. Tap Open.</span></div>' +
-    '<div class="sl-row2" id="sl-chest-btns"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Later</button><button class="sl-btn" onclick="crack(' + i + ',' + g + ')">Open</button></div>' +
+    '<div class="sl-row2" id="sl-chest-btns"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Later</button><button class="sl-btn" onclick="crack(' + i + ')">Open</button></div>' +
     '</section></div>');
 }
-function crack(i, g) {
-  var c = S.chests[i];
-  var el = document.getElementById('sl-chest');
-  el.classList.remove('is-shake'); el.classList.add('is-open');
-  var it = c.item ? ITEMS[c.item] : null;
-  document.getElementById('sl-loot').innerHTML = '<b>+' + g + ' GOLD</b>' +
-    (it ? '<span class="sl-loot-it" style="--rc:' + RC[it.r] + '">+ ' + it.n + ' (' + it.r + '-Rank, ' + SLOT_W[it.slot].toLowerCase() + ')</span>' : '<span>Gold only this time.</span>');
-  document.getElementById('sl-chest-btns').innerHTML = it
-    ? '<button class="sl-btn sl-btn-ghost" onclick="collect(' + i + ',' + g + ',false)">Collect</button><button class="sl-btn" onclick="collect(' + i + ',' + g + ',true)">Equip now</button>'
-    : '<button class="sl-btn" style="grid-column:1/-1" onclick="collect(' + i + ',' + g + ',false)">Collect</button>';
-}
-function collect(i, g, wear) {
+function crack(i) {
   var c = S.chests[i];
   if (!c) { closeOv(); return; }
-  S.chests.splice(i, 1); S.gold += g;
-  S.opened.unshift({ tier: c.tier, gold: g, item: c.item || null }); S.opened = S.opened.slice(0, 20);
-  if (c.item && S.bag.indexOf(c.item) < 0) { S.bag.push(c.item); }
+  var el = document.getElementById('sl-chest');
+  el.classList.remove('is-shake'); el.classList.add('is-open');
+  var it = c.item ? ITEMS[c.item] : null, pt = c.pet ? PETS[c.pet] : null;
+  document.getElementById('sl-loot').innerHTML = (c.nogold ? '' : '<b>+' + n0(c.gold || 0) + ' GOLD</b>') +
+    (it ? '<span class="sl-loot-it" style="--rc:' + RC[it.r] + '">+ ' + it.n + ' (' + it.r + '-Rank, ' + SLOT_W[it.slot].toLowerCase() + ')</span>' : '') +
+    (pt ? '<span class="sl-loot-it" style="--rc:' + RC[pt.r] + '">+ ' + pt.n + ' (pet, ' + bonusText(pt.b) + ')</span>' : '') +
+    (it || pt ? '' : '<span>' + (c.nogold ? 'Nothing inside this time.' : 'Gold only this time.') + '</span>');
+  document.getElementById('sl-chest-btns').innerHTML = it
+    ? '<button class="sl-btn sl-btn-ghost" onclick="collect(' + i + ',false)">Collect</button><button class="sl-btn" onclick="collect(' + i + ',true)">Equip now</button>'
+    : '<button class="sl-btn" style="grid-column:1/-1" onclick="collect(' + i + ',false)">Collect</button>';
+}
+function collect(i, wear) {
+  var c = Rules.collectChest(S, i);   // its gold, item and pet are his; a first pet follows him at once
   closeOv();
+  if (!c) { render(); return; }
   if (wear && c.item) { S.tab = 'inv'; S.eqSlot = ITEMS[c.item].slot; equip(c.item); return; }
-  toast('+' + g + ' GOLD'); render();
+  toast(c.pet && PETS[c.pet] ? esc(PETS[c.pet].n).toUpperCase() + ' JOINED YOU' : c.gold ? '+' + n0(c.gold) + ' GOLD' : 'IN YOUR BAG');
+  render();
 }
 
 function openStreak() {
@@ -1861,19 +2050,37 @@ var JUMPS = [
   ['New to-do: pick a date', function () { reset(); go('quests'); tdStart(); tdSet('when', 'pick'); }],
   ['Level up', function () { reset(); S.exp = need(S.level) - 20; go('quests'); complete(Q('x-read')); Q('x-push').val = Q('x-push').goal; complete(Q('x-push')); }],
   ['Rank up (E to D)', function () { reset(); S.level = 9; S.exp = need(9) - 10; go('quests'); complete(Q('x-read')); }],
-  ['Inventory: gear and 3D hunter', function () { reset(); go('inv'); }],
+  ['Inventory: gear and 3D hunter', function () { reset(); demoBag(); go('inv'); }],
   ['No gear on (bare hunter)', function () {
     reset(); S.equip = { head: null, chest: null, hands: null, legs: null, feet: null, back: null, main: null, off: null, neck: null, ring: null }; go('inv');
   }],
   ['Fit check: every item in turn', function () { reset(); fitCheck(); }],
   ['Load my own hunter (.vrm file)', function () { go('inv'); if (window.Hero && window.Hero.pickVRM) { window.Hero.pickVRM(); } }],
   ['Full gear on', function () {
-    reset(); ['hood', 'coat', 'gaunt', 'cargo', 'boots', 'cloak', 'sword', 'killer', 'pendant', 'ring'].forEach(function (id) { if (S.bag.indexOf(id) < 0) { S.bag.push(id); } });
+    reset(); demoBag(); S.bag.push('cloak');
     S.equip = { head: 'hood', chest: 'coat', hands: 'gaunt', legs: 'cargo', feet: 'boots', back: 'cloak', main: 'sword', off: 'killer', neck: 'pendant', ring: 'ring' };
     go('inv');
   }],
-  ['Open a chest (drops a cloak)', function () { reset(); S.bag = S.bag.filter(function (x) { return x !== 'cloak'; }); S.chests.push({ tier: 'A-Rank', from: 'the 14-day streak', item: 'cloak' }); go('inv'); openChest(0); }],
-  ['Shop (empty in v1)', function () { reset(); go('shop'); }],
+  ['Open a chest (drops a cloak)', function () { reset(); S.chests.push(Rules.newChest('streak', 'A', 'the 14-day streak', { day: 14, item: 'cloak' })); go('inv'); openChest(0); }],
+  // the shop (job 113): the mockup's seven jumps, made-up states only
+  ['Shop: gear, E-Rank hunter with 340 Gold', function () { reset(); shopTo('gear'); }],
+  ['Shop: S-Rank hunter with 60,000 Gold', function () { reset(); richHunter(); shopTo('gear'); }],
+  ['Shop: try on before buying', function () {
+    reset(); richHunter();
+    // the Monarch's Crown; until it has passed the fit check, the dearest item that has
+    var ids = Object.keys(ITEMS).filter(function (id) { return ITEMS[id].src === 'shop' && !owned(id) && fitOk(id); });
+    var id = fitOk('mcrown') ? 'mcrown' : ids[ids.length - 1];
+    if (id) { tryOn(id); } else { shopTo('gear'); }
+  }],
+  ['Shop: full Monarch set on (gives a title)', function () {
+    reset(); richHunter();
+    var ids = idsOf('S', 'shop');
+    for (var i = 0; i < ids.length; i++) { S.bag.push(ids[i]); S.equip[ITEMS[ids[i]].slot] = ids[i]; }
+    S.title = 'monarch'; S.pets.push('shade'); S.pet = 'shade'; go('inv');
+  }],
+  ['Shop: pets', function () { reset(); richHunter(); S.pets = ['slime', 'bat', 'owl']; S.pet = 'owl'; shopTo('pets'); }],
+  ['Shop: titles', function () { reset(); richHunter(); shopTo('titles'); }],
+  ['Shop: chests (buy a Supply Crate)', function () { reset(); shopTo('chests'); }],
   ['Streak and Hard Mode', function () { reset(); go('quests'); openStreak(); }],
   ['Penalty quest', function () { reset(); showPenalty(true); }],
   ['Health not synced', function () { reset(); S.health.synced = false; Q('x-sleep').done = false; go('quests'); }],
@@ -1887,7 +2094,7 @@ var JUMPS = [
   ['Hidden project: type the steps', function () { reset(); go('quests'); hbStart(); S.hb.tpl = 'project'; S.hb.cover = 'Project Atlas'; S.hb.steps = ['Find a teacher', 'Book a first lesson', '']; S.hb.step = 3; drawHb(false); }],
   ['Settings', function () { reset(); go('status'); openSettings(); }]
 ];
-function reset() { clearInterval(timerId); timerId = null; clearInterval(fitId); fitId = null; var keep = { name: S.name, look: S.look, goal: S.goal }; initState(); S.name = keep.name; S.look = keep.look; S.goal = keep.goal; document.getElementById('sl-awk-host').innerHTML = ''; closeOv(); }
+function reset() { clearInterval(timerId); timerId = null; clearInterval(fitId); fitId = null; SH.tab = 'gear'; SH.rank = null; SH.tryOn = null; var keep = { name: S.name, look: S.look, goal: S.goal }; initState(); S.name = keep.name; S.look = keep.look; S.goal = keep.goal; document.getElementById('sl-awk-host').innerHTML = ''; closeOv(); }
 function allDone() {
   for (var i = 0; i < S.quests.length; i++) {
     var q = S.quests[i];
@@ -1906,6 +2113,9 @@ function jumpButtons() {
   return h;
 }
 function jump(i) { JUMPS[i][1](); }
+/* demo states for the shop (made up, as the mockup) */
+function demoBag() { S.bag = ['shirt', 'cargo', 'runners', 'dagger', 'hood', 'helm', 'plate', 'coat', 'wraps', 'gaunt', 'greaves', 'boots', 'fang', 'sword', 'shield', 'killer', 'tome', 'pendant', 'ring']; }
+function richHunter() { S.level = 72; S.exp = 600; S.gold = 60000; S.streak = 40; S.best = 40; demoBag(); S.titles = ['new', 'early', 'clear']; }
 function openDemo() {
   showOv('<div class="sl-dim" onclick="closeOv()"></div><div class="sl-sheet mk-demo-sheet"><div class="sl-sheet-h"><h3>MOCKUP DEMO</h3><button class="sl-x" onclick="closeOv()" aria-label="Close">&times;</button></div>' +
     '<p class="sl-sys" style="text-align:left;font-size:12.5px">Not part of the app. Jump to a screen or state. Example quests are made up; the timer runs 30 times faster.</p>' +
@@ -1919,6 +2129,8 @@ function settle() {
   S.todos = S.todos || []; S.tdN = S.tdN || 1; S.td = null;
   S.proof = S.proof || { start: {}, push: null, days: {} }; S.proof.days = S.proof.days || {};
   S.remind = S.remind || { dq: true, dqAt: '07:00', eve: true, eveAt: '20:00', routines: true };
+  Rules.upgrade(S);   // a save from before the shop: the Iron Dagger, the first title, pets and Shop chests
+  SH.tryOn = null;
 }
 /* a new day since the app was last open (or while it is open): close the old day, make today */
 function newDay(first) {

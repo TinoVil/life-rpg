@@ -11,7 +11,7 @@ One player (Tino). Dates are `YYYY-MM-DD` and times `HH:MM` in South African tim
 | `js/rules.js` | pure game rules, no DOM: browser global `Rules`, Node `require` | app |
 | `js/store.js` | saving on the phone, outbox, sync, sign-in, Health pull, push | app |
 | `js/ui.js` | screens and actions (from the mockup), uses `Rules`, `Store`, `Hero` | app |
-| `js/ui.js` (top) | `ITEMS` catalog (ids as in the mockup); it stayed in ui.js, there is no items.js | app |
+| `js/items.js` | the shop's catalogue (job 113, 23 Dec; ids as in the mockup): `window.CATALOG = { ITEMS, SETS, PETS, TITLES, CRATES, CHESTS }`, each also a global; Node `require`. Loaded before `js/ui.js` | app |
 | `js/rules.js` | game rules without a screen (days, ranks, rollover, penalty, chests); tested by `tools/test-rules.cjs` | app |
 | `js/store.js` | saving on the phone, sign-in, sync with the online store, Health, push | app |
 | `tools/test-app.cjs` | the whole app in a hidden window against `tools/pretend-server.cjs` | app |
@@ -30,8 +30,9 @@ One player (Tino). Dates are `YYYY-MM-DD` and times `HH:MM` in South African tim
 - `flash(slot)`: the equip effect on that slot.
 - `pickVRM()`: let the player load his own `.vrm`.
 - `fitCheck(opts)`: test hook for `tools/fitcheck.cjs` and the Settings test screen (3D decides the details; it must be able to set a pose, an angle and a set of items, and render id-coloured masks).
+- `pet(id | null)`: the pet that follows him, next to the hunter (from job 113; ui.js calls it only when it exists).
 - When ready it calls `window.heroReady()` if it exists.
-- Items not in `window.FIT_PASS` are never shown on the model and never dropped from chests (rule from Tino: every item is fit-checked before release). Starter items `shirt`, `cargo`, `runners` are the model's own clothes.
+- Items not in `window.FIT_PASS` are never shown on the model, never sold and never dropped from chests (rule from Tino: every item is fit-checked before release). Pets the same, by their id. `Rules.STARTERS` (`shirt`, `cargo`, `runners`) are the model's own clothes and always pass. Try on: ui.js calls `wear` with a copy of `equip` that holds the tried item in its slot.
 
 ## Game state `S` (saved on the phone, synced to `saves.data`)
 As in the mockup's `initState()`, plus:
@@ -47,7 +48,18 @@ As in the mockup's `initState()`, plus:
 - `routines[i]`: `{ id, cover, days:[0..6], time, stat, done, due }` (real names are NOT here)
 - `remind`: `{ dq: true, dqAt: '07:00', eve: true, eveAt: '20:00', routines: true }`; `dq`, `eve`, `routines` false turns that reminder off (Settings switches)
 - `paid`: `{ day, ids: { <questId>: true } }`: typed-in quests (Screen Time) already paid today. They pay once a day; a corrected number over the limit takes the reward back (gold, EXP, today's EXP, stat progress)
-- Not saved: `tab, eqSlot, eqItem, hb, pinOpen` and running timers. The open ask sheet is outside `S` (`ASK` in ui.js), so a half-typed answer is never saved.
+- The shop (job 113, 23 Dec): `bag` the item ids he owns (never sold back) · `titles` the titles he holds for good, `title` the one shown on Status · `pets` the pets he owns, `pet` the one that follows him (or null) · `crates`: `{ crate|cache|vault: 'YYYY-MM-DD' }` the day each Shop chest was last bought · `fulls` full clears · `amRun` mornings cleared in a row · `hardRun` kept Hard Mode days in a row (the Hard Mode chest) · `hardSafe` Hard Mode days without a failed penalty (the title) · `log[day].am` the morning slot was cleared.
+- `chests[i]`: `{ kind: 'rank'|'start'|'streak'|'hard'|'crate'|'cache'|'vault', tier: 'C-Rank', from, day?, gold?, nogold?, item?, pet? }`. What is inside is decided the first time it is opened (`gold` set) and kept. A chest without `kind` (older saves) is a rank chest. `opened[i]`: `{ tier, kind, gold, item, pet }`, the last 20.
+- Not saved: `tab, eqSlot, eqItem, hb, pinOpen` and running timers. The open ask sheet is outside `S` (`ASK` in ui.js), so a half-typed answer is never saved. The Shop's own screen state (part, rank, the item tried on) is `SH` in ui.js, never saved.
+
+## Shop and loot (js/rules.js, job 113; design "Life RPG - Shop and loot.md")
+`cat` is the catalogue (js/items.js), `pass` is `window.FIT_PASS` (null: no fit check yet).
+- **Gear:** `Rules.buy(plan, S, cat, id, pass)` (`buyWhy`: `not sold`, `owned`, `not ready`, `locked`, `gold`): only items with `src: 'shop'`, of his rank or lower, not owned, fit-checked, with the gold. No selling back. `START_GEAR` (`shirt`, `cargo`, `runners`, `dagger`) is owned from the start; `Rules.upgrade(S)` gives it to older saves.
+- **Bonus:** `Rules.gearBonus(S, cat, stat, pass)`: what he wears plus the pet that follows him.
+- **Chests** (`newChest`, `fillChest`, `collectChest`): rank chest (level-up, a finished quest line): gold base E 50 · D 90 · C 140 · B 200 · A 280 · S 400 plus up to the same again, an item 4 times in 10, a chest-only item counts double · starting chest (the starting quests): 50 Gold, always the Red Headband or the Lucky Coin · streak chest (streak days 7, 14, 30, 66): 1.5 × the gold, always an item, day 7 the Dungeon Bat, 30 the Frost Fox, 66 the Phoenix Hatchling the first time · Hard Mode chest (every 14 kept Hard Mode days in a row): gold as a rank chest, the Thunder Hawk the first time, after that always an item. Items drop of the chest's rank or lower, never owned, never one already waiting in another chest.
+- **Shop chests** (`buyCrate`, `crateWhy`: `not sold`, `locked`, `all found`, `tomorrow`, `gold`): Supply Crate 120 (E and D), Hunter's Cache 500 from C-Rank (C and B), Monarch's Vault 2,200 from A-Rank (A and S). No gold, one item he does not own of their ranks (chest-only included), drawn when bought; one of each a day; not sold when nothing is left.
+- **Titles** (`earnTitles`, `buyTitle`, `useTitle`, `titleOf`): `new` at the Awakening; earned and kept for good: `early` (7 mornings in a row), `persist` (level 10), `keeper` / `iron` / `unbroken` (best streak 14 / 30 / 66), `clean` (30 clean days on a Quit quest), `clear` (20 full clears), `hard` (14 Hard Mode days without a failed penalty); a set title (`path`, `rknight`, `night`, `lord`, `monarch`) while that rank's ten shop items are worn; five sold. A title is a name only.
+- **Pets** (`buyPet`, `setPet`): a bought pet follows him at once, so does the first pet from a chest. One follows at a time.
 
 ## On the phone only (never synced, never in this repo)
 `localStorage['lrpg.private']` (with `?ns=x`: `lrpg.x.private`; demo: `lrpg.demo.private`): `{ pinHash, names: { <questOrRoutineId>: realName, '<projectId>.<n>': real name of step n }, picks: { <routineId>: { v, d } }, shortcutKey, keySent }`. Never synced. The server and the code only see cover names.

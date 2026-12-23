@@ -1,9 +1,16 @@
 {
- "when": "2026-12-23T10:39:31.792Z",
- "seconds": 87.794,
+ "when": "2026-12-23T17:49:39.088Z",
+ "mode": "full",
+ "only": null,
+ "seconds": 347.296,
  "selfTest": {
   "poke": 0,
   "sunk": 0.8229508196721311,
+  "caught": true
+ },
+ "petSelfTest": {
+  "touch": 0,
+  "seen": 0.009950248756218905,
   "caught": true
  },
  "limits": {
@@ -13,7 +20,10 @@
   "hiddenMinPx": 150,
   "layerMm": 30,
   "sunk": 0.3,
-  "sunkMm": 50
+  "sunkMm": 50,
+  "petMm": 15,
+  "petTouchPx": 4,
+  "petSeen": 0.6
  },
  "poses": [
   {
@@ -71,6 +81,234 @@
   }
  ],
  "sets": {
+  "rank E: Trainee": [
+   "hood",
+   "vest",
+   "wraps",
+   "track",
+   "hightops",
+   "pack",
+   "bokken",
+   "shield",
+   "tag",
+   "band"
+  ],
+  "rank D: Scout": [
+   "goggles",
+   "sjacket",
+   "lgloves",
+   "trail",
+   "tboots",
+   "quiver",
+   "hatchet",
+   "buckler",
+   "charm",
+   "ring"
+  ],
+  "rank C: Rune Knight": [
+   "helm",
+   "plate",
+   "bracers",
+   "greaves",
+   "boots",
+   "gcape",
+   "ksword",
+   "tome",
+   "pendant",
+   "sigring"
+  ],
+  "rank B: Shadow": [
+   "smask",
+   "coat",
+   "gaunt",
+   "sleggings",
+   "sboots",
+   "sheaths",
+   "nblade",
+   "killer",
+   "amulet",
+   "sring"
+  ],
+  "rank A: Ember": [
+   "horns",
+   "ecuirass",
+   "efists",
+   "egreaves",
+   "eboots",
+   "ecape",
+   "sword",
+   "eshield",
+   "eheart",
+   "ering"
+  ],
+  "rank S: Monarch": [
+   "mcrown",
+   "mmail",
+   "mhands",
+   "mlegs",
+   "mboots",
+   "mmantle",
+   "mblade",
+   "mtome",
+   "mneck",
+   "mring"
+  ],
+  "chest-only": [
+   "headband",
+   "dragon",
+   "stormbr",
+   "wraith",
+   "windrun",
+   "cloak",
+   "fang",
+   "lantern",
+   "coin",
+   "first"
+  ],
+  "mix: pack over coat": [
+   "headband",
+   "coat",
+   "gaunt",
+   "cargo",
+   "boots",
+   "pack",
+   "sword",
+   "eshield",
+   "mneck",
+   "ring"
+  ],
+  "mix: pack over plate": [
+   "helm",
+   "plate",
+   "efists",
+   "greaves",
+   "sboots",
+   "pack",
+   "mblade",
+   "lantern",
+   "eheart",
+   "first"
+  ],
+  "mix: pack over Dragonscale": [
+   "smask",
+   "dragon",
+   "wraps",
+   "mlegs",
+   "windrun",
+   "pack",
+   "dagger",
+   "shield",
+   "pendant",
+   "sring"
+  ],
+  "mix: sheaths over cuirass and hood": [
+   "hood",
+   "ecuirass",
+   "mhands",
+   "track",
+   "tboots",
+   "sheaths",
+   "bokken",
+   "mtome",
+   "charm",
+   "sigring"
+  ],
+  "mix: sheaths over plate": [
+   "mcrown",
+   "plate",
+   "bracers",
+   "wraith",
+   "mboots",
+   "sheaths",
+   "hatchet",
+   "buckler",
+   "coin",
+   "ering"
+  ],
+  "mix: quiver over coat": [
+   "goggles",
+   "coat",
+   "stormbr",
+   "egreaves",
+   "hightops",
+   "quiver",
+   "ksword",
+   "killer",
+   "amulet",
+   "mring"
+  ],
+  "mix: quiver over Regalia": [
+   "horns",
+   "mmail",
+   "lgloves",
+   "sleggings",
+   "eboots",
+   "quiver",
+   "nblade",
+   "tome",
+   "tag",
+   "band"
+  ],
+  "mix: mask with collars": [
+   "smask",
+   "sjacket",
+   "efists",
+   "cargo",
+   "runners",
+   "mmantle",
+   "fang",
+   "eshield",
+   "mneck",
+   "ring"
+  ],
+  "mix: knee boots under leg plates": [
+   "mcrown",
+   "vest",
+   "gaunt",
+   "greaves",
+   "mboots",
+   "ecape",
+   "sword",
+   "buckler",
+   "eheart",
+   "ring"
+  ],
+  "mix: boots under plated legs": [
+   "helm",
+   "ecuirass",
+   "wraps",
+   "mlegs",
+   "tboots",
+   "cloak",
+   "mblade",
+   "mtome",
+   "tag",
+   "first"
+  ],
+  "mix: Regalia skirt over leg plates": [
+   "goggles",
+   "mmail",
+   "bracers",
+   "greaves",
+   "boots",
+   "sheaths",
+   "hatchet",
+   "eshield",
+   "coin",
+   "sring"
+  ],
+  "mix: Dragonscale skirt over plated legs": [
+   "headband",
+   "dragon",
+   "mhands",
+   "egreaves",
+   "sboots",
+   "gcape",
+   "ksword",
+   "lantern",
+   "amulet",
+   "band"
+  ],
   "all starters": [
    "shirt",
    "cargo",
@@ -160,10 +398,29 @@
    "boots",
    "runners",
    "wraps",
-   "gaunt"
+   "gaunt",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots"
   ],
   "cargo": [
-   "runners"
+   "runners",
+   "hightops",
+   "windrun"
   ],
   "cloak": [
    "shirt",
@@ -183,16 +440,50 @@
    "tome",
    "hood",
    "ring",
-   "pendant"
+   "pendant",
+   "vest",
+   "ecuirass",
+   "sjacket",
+   "mmail",
+   "dragon",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr"
   ],
   "boots": [
    "cargo",
-   "greaves"
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
   ],
   "greaves": [
    "cargo",
    "boots",
-   "runners"
+   "runners",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots"
   ],
   "gaunt": [
    "plate",
@@ -202,7 +493,8 @@
    "sword",
    "killer",
    "tome",
-   "shield"
+   "shield",
+   "ecuirass"
   ],
   "wraps": [
    "plate",
@@ -212,25 +504,48 @@
    "sword",
    "killer",
    "tome",
-   "shield"
+   "shield",
+   "ecuirass"
   ],
   "hood": [
    "shirt",
    "plate",
    "coat",
    "helm",
-   "pendant"
+   "pendant",
+   "vest",
+   "ecuirass",
+   "sjacket",
+   "mmail",
+   "dragon"
   ],
   "plate": [
    "cargo",
    "greaves",
-   "pendant"
+   "pendant",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
   ],
   "shirt": [
    "cargo",
    "greaves",
    "wraps",
-   "gaunt"
+   "gaunt",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr"
   ],
   "shield": [
    "dagger",
@@ -247,7 +562,562 @@
    "killer",
    "tome"
   ],
-  "main": []
+  "main": [],
+  "vest": [
+   "cargo",
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "pendant",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin"
+  ],
+  "ecuirass": [
+   "cargo",
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "pendant",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin"
+  ],
+  "sjacket": [
+   "cargo",
+   "greaves",
+   "wraps",
+   "gaunt",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "pendant",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin"
+  ],
+  "mmail": [
+   "cargo",
+   "greaves",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots",
+   "pendant",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin"
+  ],
+  "dragon": [
+   "cargo",
+   "greaves",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots",
+   "pendant",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin"
+  ],
+  "track": [
+   "runners",
+   "hightops",
+   "windrun"
+  ],
+  "trail": [
+   "runners",
+   "hightops",
+   "windrun"
+  ],
+  "sleggings": [
+   "runners",
+   "hightops",
+   "windrun"
+  ],
+  "egreaves": [
+   "cargo",
+   "boots",
+   "runners",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots"
+  ],
+  "mlegs": [
+   "cargo",
+   "boots",
+   "runners",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots"
+  ],
+  "wraith": [
+   "cargo",
+   "boots",
+   "runners",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots"
+  ],
+  "hightops": [
+   "cargo",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ],
+  "windrun": [
+   "cargo",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ],
+  "tboots": [
+   "cargo",
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ],
+  "sboots": [
+   "cargo",
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ],
+  "eboots": [
+   "cargo",
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ],
+  "mboots": [
+   "cargo",
+   "greaves",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ],
+  "lgloves": [
+   "plate",
+   "ecuirass",
+   "ring",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "dagger",
+   "fang",
+   "sword",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "killer",
+   "tome",
+   "shield",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "bracers": [
+   "plate",
+   "ecuirass",
+   "ring",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "dagger",
+   "fang",
+   "sword",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "killer",
+   "tome",
+   "shield",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "efists": [
+   "plate",
+   "ecuirass",
+   "ring",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "dagger",
+   "fang",
+   "sword",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "killer",
+   "tome",
+   "shield",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "mhands": [
+   "plate",
+   "ecuirass",
+   "ring",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "dagger",
+   "fang",
+   "sword",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "killer",
+   "tome",
+   "shield",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "stormbr": [
+   "plate",
+   "ecuirass",
+   "ring",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "dagger",
+   "fang",
+   "sword",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "killer",
+   "tome",
+   "shield",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "gcape": [
+   "shirt",
+   "plate",
+   "coat",
+   "cargo",
+   "greaves",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt",
+   "dagger",
+   "fang",
+   "sword",
+   "shield",
+   "killer",
+   "tome",
+   "hood",
+   "ring",
+   "pendant",
+   "vest",
+   "ecuirass",
+   "sjacket",
+   "mmail",
+   "dragon",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "ecape": [
+   "shirt",
+   "plate",
+   "coat",
+   "cargo",
+   "greaves",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt",
+   "dagger",
+   "fang",
+   "sword",
+   "shield",
+   "killer",
+   "tome",
+   "hood",
+   "ring",
+   "pendant",
+   "vest",
+   "ecuirass",
+   "sjacket",
+   "mmail",
+   "dragon",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "mmantle": [
+   "shirt",
+   "plate",
+   "coat",
+   "cargo",
+   "greaves",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt",
+   "dagger",
+   "fang",
+   "sword",
+   "shield",
+   "killer",
+   "tome",
+   "hood",
+   "ring",
+   "pendant",
+   "vest",
+   "ecuirass",
+   "sjacket",
+   "mmail",
+   "dragon",
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith",
+   "hightops",
+   "windrun",
+   "tboots",
+   "sboots",
+   "eboots",
+   "mboots",
+   "lgloves",
+   "bracers",
+   "efists",
+   "mhands",
+   "stormbr",
+   "tag",
+   "charm",
+   "amulet",
+   "eheart",
+   "mneck",
+   "coin",
+   "band",
+   "sigring",
+   "sring",
+   "ering",
+   "mring",
+   "first",
+   "bokken",
+   "hatchet",
+   "ksword",
+   "nblade",
+   "mblade",
+   "buckler",
+   "eshield",
+   "mtome",
+   "lantern"
+  ],
+  "runners": [
+   "track",
+   "trail",
+   "sleggings",
+   "egreaves",
+   "mlegs",
+   "wraith"
+  ]
  },
  "items": {
   "hood": {
@@ -275,7 +1145,9 @@
     "pose": "equip peak",
     "angle": "front"
    },
-   "checks": 112,
+   "checks": 168,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "helm": {
@@ -295,7 +1167,9 @@
     "pose": "idle 5.2 s",
     "angle": "three-quarter"
    },
-   "checks": 112,
+   "checks": 196,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "shirt": {
@@ -320,6 +1194,8 @@
     "angle": "three-quarter"
    },
    "checks": 112,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "plate": {
@@ -333,7 +1209,7 @@
    "hidden": {
     "v": 0.0043859649122807015,
     "by": "pendant",
-    "set": "full armour",
+    "set": "rank C: Rune Knight",
     "pose": "idle 0.0 s",
     "angle": "front"
    },
@@ -343,7 +1219,9 @@
     "pose": "idle 7.8 s",
     "angle": "side"
    },
-   "checks": 84,
+   "checks": 168,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "coat": {
@@ -355,11 +1233,11 @@
     "v": 0
    },
    "hidden": {
-    "v": 0.002426939023157043,
-    "by": "gaunt",
-    "set": "mix: hood and coat",
-    "pose": "idle 2.6 s",
-    "angle": "front"
+    "v": 0.0033543804262036307,
+    "by": "eshield",
+    "set": "mix: pack over coat",
+    "pose": "equip peak",
+    "angle": "three-quarter"
    },
    "sunk": {
     "v": 0.004520990312163575,
@@ -367,7 +1245,9 @@
     "pose": "idle 2.6 s",
     "angle": "three-quarter"
    },
-   "checks": 112,
+   "checks": 196,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "wraps": {
@@ -379,11 +1259,11 @@
     "v": 0
    },
    "hidden": {
-    "v": 0.021929824561403508,
-    "by": "fang",
-    "set": "mix: plate and cargo",
-    "pose": "idle 5.2 s",
-    "angle": "side"
+    "v": 0.09433962264150944,
+    "by": "mblade",
+    "set": "mix: boots under plated legs",
+    "pose": "idle 10.4 s",
+    "angle": "back"
    },
    "sunk": {
     "v": 0.09971509971509973,
@@ -391,7 +1271,9 @@
     "pose": "idle 7.8 s",
     "angle": "three-quarter"
    },
-   "checks": 112,
+   "checks": 196,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "gaunt": {
@@ -405,7 +1287,7 @@
    "hidden": {
     "v": 0.04849137931034483,
     "by": "sword",
-    "set": "heaviest per slot",
+    "set": "mix: pack over coat",
     "pose": "idle 7.8 s",
     "angle": "front"
    },
@@ -415,7 +1297,9 @@
     "pose": "idle 0.0 s",
     "angle": "back"
    },
-   "checks": 140,
+   "checks": 224,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "cargo": {
@@ -429,7 +1313,7 @@
    "hidden": {
     "v": 0.014599961066770488,
     "by": "runners",
-    "set": "all starters",
+    "set": "mix: mask with collars",
     "pose": "idle 10.4 s",
     "angle": "front"
    },
@@ -439,7 +1323,9 @@
     "pose": "idle 5.2 s",
     "angle": "front"
    },
-   "checks": 168,
+   "checks": 224,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "greaves": {
@@ -459,7 +1345,9 @@
     "pose": "idle 7.8 s",
     "angle": "side"
    },
-   "checks": 112,
+   "checks": 224,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "runners": {
@@ -479,7 +1367,9 @@
     "pose": "idle 7.8 s",
     "angle": "back"
    },
-   "checks": 140,
+   "checks": 168,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "boots": {
@@ -500,7 +1390,9 @@
    "sunk": {
     "v": 0
    },
-   "checks": 140,
+   "checks": 224,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "cloak": {
@@ -513,8 +1405,8 @@
    },
    "hidden": {
     "v": 0.03429355281207133,
-    "by": "coat",
-    "set": "heaviest per slot",
+    "by": "dragon",
+    "set": "chest-only",
     "pose": "idle 7.8 s",
     "angle": "side"
    },
@@ -524,7 +1416,9 @@
     "pose": "idle 7.8 s",
     "angle": "three-quarter"
    },
-   "checks": 112,
+   "checks": 168,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "dagger": {
@@ -548,7 +1442,9 @@
     "pose": "idle 2.6 s",
     "angle": "three-quarter"
    },
-   "checks": 84,
+   "checks": 112,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "fang": {
@@ -568,7 +1464,9 @@
     "pose": "idle 7.8 s",
     "angle": "three-quarter"
    },
-   "checks": 84,
+   "checks": 140,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "sword": {
@@ -592,7 +1490,9 @@
     "pose": "equip peak",
     "angle": "three-quarter"
    },
-   "checks": 112,
+   "checks": 196,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "shield": {
@@ -605,15 +1505,17 @@
    },
    "hidden": {
     "v": 0.0038424591738712775,
-    "by": "shirt",
-    "set": "all E-rank",
+    "by": "dragon",
+    "set": "mix: pack over Dragonscale",
     "pose": "equip peak",
     "angle": "back"
    },
    "sunk": {
     "v": 0
    },
-   "checks": 112,
+   "checks": 168,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "killer": {
@@ -627,7 +1529,7 @@
    "hidden": {
     "v": 0.03571428571428571,
     "by": "coat",
-    "set": "heaviest per slot",
+    "set": "rank B: Shadow",
     "pose": "idle 0.0 s",
     "angle": "three-quarter"
    },
@@ -637,7 +1539,9 @@
     "pose": "idle 5.2 s",
     "angle": "front"
    },
-   "checks": 84,
+   "checks": 140,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "tome": {
@@ -654,7 +1558,9 @@
    "sunk": {
     "v": 0
    },
-   "checks": 84,
+   "checks": 140,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "pendant": {
@@ -671,7 +1577,9 @@
    "sunk": {
     "v": 0
    },
-   "checks": 140,
+   "checks": 196,
+   "built": true,
+   "full": true,
    "pass": true
   },
   "ring": {
@@ -688,8 +1596,1587 @@
    "sunk": {
     "v": 0
    },
+   "checks": 252,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "vest": {
+   "id": "vest",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.0044204322200392925,
+    "by": "eheart",
+    "set": "mix: knee boots under leg plates",
+    "pose": "idle 5.2 s",
+    "angle": "three-quarter"
+   },
+   "sunk": {
+    "v": 0.09194583036350679,
+    "set": "alone",
+    "pose": "idle 10.4 s",
+    "angle": "side"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "sjacket": {
+   "id": "sjacket",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0.003963011889035667,
+    "px": 9,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "side"
+   },
+   "hidden": {
+    "v": 0.007655933348344968,
+    "by": "eshield",
+    "set": "mix: mask with collars",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "sunk": {
+    "v": 0.00200534759358284,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "back"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "ecuirass": {
+   "id": "ecuirass",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.004776378636561007,
+    "by": "eshield",
+    "set": "rank A: Ember",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "sunk": {
+    "v": 0.08116480793060721,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mmail": {
+   "id": "mmail",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.004124711876743904,
+    "by": "eshield",
+    "set": "mix: Regalia skirt over leg plates",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "sunk": {
+    "v": 0.0028286637931034253,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "dragon": {
+   "id": "dragon",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.001885369532428356,
+    "by": "stormbr",
+    "set": "chest-only",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.0028286637931034253,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "lgloves": {
+   "id": "lgloves",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.06976744186046512,
+    "by": "nblade",
+    "set": "mix: quiver over Regalia",
+    "pose": "idle 0.0 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.01832460732984298,
+    "set": "alone",
+    "pose": "equip half",
+    "angle": "back"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "bracers": {
+   "id": "bracers",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.05321507760532151,
+    "by": "ksword",
+    "set": "rank C: Rune Knight",
+    "pose": "idle 0.0 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.016129032258064502,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "back"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "efists": {
+   "id": "efists",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.04849137931034483,
+    "by": "sword",
+    "set": "rank A: Ember",
+    "pose": "idle 7.8 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.008948545861297563,
+    "set": "alone",
+    "pose": "idle 0.0 s",
+    "angle": "back"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mhands": {
+   "id": "mhands",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.05200433369447454,
+    "by": "ksword",
+    "set": "mix: Dragonscale skirt over plated legs",
+    "pose": "idle 0.0 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.008948545861297563,
+    "set": "alone",
+    "pose": "idle 0.0 s",
+    "angle": "back"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "stormbr": {
+   "id": "stormbr",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.05200433369447454,
+    "by": "ksword",
+    "set": "mix: quiver over coat",
+    "pose": "idle 0.0 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.008948545861297563,
+    "set": "alone",
+    "pose": "idle 0.0 s",
+    "angle": "back"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "track": {
+   "id": "track",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "trail": {
+   "id": "trail",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.001621621621621605,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 56,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "sleggings": {
+   "id": "sleggings",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.001621621621621605,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "egreaves": {
+   "id": "egreaves",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.001378359751895264,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mlegs": {
+   "id": "mlegs",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.001378359751895264,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "wraith": {
+   "id": "wraith",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.001378359751895264,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "hightops": {
+   "id": "hightops",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.009814612868047967,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "tboots": {
+   "id": "tboots",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.0006724949562878278,
+    "by": "trail",
+    "set": "rank D: Scout",
+    "pose": "idle 7.8 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.005586592178770999,
+    "set": "alone",
+    "pose": "idle 0.0 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "sboots": {
+   "id": "sboots",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.0015075376884422509,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "eboots": {
+   "id": "eboots",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.0015075376884422509,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "front"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mboots": {
+   "id": "mboots",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.00033478406427855933,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "windrun": {
+   "id": "windrun",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.009846827133479175,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "gcape": {
+   "id": "gcape",
+   "slot": "back",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.03429355281207133,
+    "by": "dragon",
+    "set": "mix: Dragonscale skirt over plated legs",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.00020764119601324182,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "ecape": {
+   "id": "ecape",
+   "slot": "back",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.00020764119601324182,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mmantle": {
+   "id": "mmantle",
+   "slot": "back",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.03429355281207133,
+    "by": "mmail",
+    "set": "rank S: Monarch",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.00020764119601324182,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "goggles": {
+   "id": "goggles",
+   "slot": "head",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.008264462809917328,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "smask": {
+   "id": "smask",
+   "slot": "head",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "horns": {
+   "id": "horns",
+   "slot": "head",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.012499999999999956,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mcrown": {
+   "id": "mcrown",
+   "slot": "head",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.00649350649350644,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "headband": {
+   "id": "headband",
+   "slot": "head",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.006756756756756799,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "pack": {
+   "id": "pack",
+   "slot": "back",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.003188097768331562,
+    "by": "coat",
+    "set": "mix: pack over coat",
+    "pose": "idle 2.6 s",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0.0029182879377431803,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
    "checks": 140,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "quiver": {
+   "id": "quiver",
+   "slot": "back",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.02072538860103627,
+    "by": "coat",
+    "set": "mix: quiver over coat",
+    "pose": "idle 10.4 s",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "sheaths": {
+   "id": "sheaths",
+   "slot": "back",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.0226928895612708,
+    "by": "hood",
+    "set": "mix: sheaths over cuirass and hood",
+    "pose": "idle 2.6 s",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 140,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "bokken": {
+   "id": "bokken",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.09268292682926826,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "hatchet": {
+   "id": "hatchet",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.0424710424710425,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "ksword": {
+   "id": "ksword",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.04285714285714286,
+    "by": "coat",
+    "set": "mix: quiver over coat",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.06312292358803984,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "nblade": {
+   "id": "nblade",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.06962025316455696,
+    "by": "coat",
+    "set": "rank B: Shadow",
+    "pose": "idle 5.2 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.107981220657277,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mblade": {
+   "id": "mblade",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.09253731343283582,
+    "by": "mmail",
+    "set": "rank S: Monarch",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.06753246753246755,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "buckler": {
+   "id": "buckler",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.00502092050209205,
+    "by": "sjacket",
+    "set": "rank D: Scout",
+    "pose": "idle 10.4 s",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "eshield": {
+   "id": "eshield",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.009187279151943463,
+    "by": "coat",
+    "set": "mix: pack over coat",
+    "pose": "equip peak",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 140,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mtome": {
+   "id": "mtome",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "lantern": {
+   "id": "lantern",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "tag": {
+   "id": "tag",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "charm": {
+   "id": "charm",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "amulet": {
+   "id": "amulet",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "eheart": {
+   "id": "eheart",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.1333333333333333,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mneck": {
+   "id": "mneck",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.1095890410958904,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "coin": {
+   "id": "coin",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "band": {
+   "id": "band",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "sigring": {
+   "id": "sigring",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "sring": {
+   "id": "sring",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "ering": {
+   "id": "ering",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "mring": {
+   "id": "mring",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 84,
+   "built": true,
+   "full": true,
+   "pass": true
+  },
+  "first": {
+   "id": "first",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "built": true,
+   "full": true,
    "pass": true
   }
+ },
+ "pets": {
+  "slime": {
+   "id": "slime",
+   "kind": "floor",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "fox": {
+   "id": "fox",
+   "kind": "floor",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "wolf": {
+   "id": "wolf",
+   "kind": "floor",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "bat": {
+   "id": "bat",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "wisp": {
+   "id": "wisp",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "owl": {
+   "id": "owl",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "hawk": {
+   "id": "hawk",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "drake": {
+   "id": "drake",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "phoenix": {
+   "id": "phoenix",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  },
+  "shade": {
+   "id": "shade",
+   "kind": "floats",
+   "fails": [],
+   "touch": {
+    "v": 0
+   },
+   "unseen": {
+    "v": 0
+   },
+   "head": 0,
+   "out": {
+    "v": 0
+   },
+   "checks": 300,
+   "built": true,
+   "pass": true
+  }
+ },
+ "passed": [
+  "hood",
+  "helm",
+  "shirt",
+  "plate",
+  "coat",
+  "wraps",
+  "gaunt",
+  "cargo",
+  "greaves",
+  "runners",
+  "boots",
+  "cloak",
+  "dagger",
+  "fang",
+  "sword",
+  "shield",
+  "killer",
+  "tome",
+  "pendant",
+  "ring",
+  "vest",
+  "sjacket",
+  "ecuirass",
+  "mmail",
+  "dragon",
+  "lgloves",
+  "bracers",
+  "efists",
+  "mhands",
+  "stormbr",
+  "track",
+  "trail",
+  "sleggings",
+  "egreaves",
+  "mlegs",
+  "wraith",
+  "hightops",
+  "tboots",
+  "sboots",
+  "eboots",
+  "mboots",
+  "windrun",
+  "gcape",
+  "ecape",
+  "mmantle",
+  "goggles",
+  "smask",
+  "horns",
+  "mcrown",
+  "headband",
+  "pack",
+  "quiver",
+  "sheaths",
+  "bokken",
+  "hatchet",
+  "ksword",
+  "nblade",
+  "mblade",
+  "buckler",
+  "eshield",
+  "mtome",
+  "lantern",
+  "tag",
+  "charm",
+  "amulet",
+  "eheart",
+  "mneck",
+  "coin",
+  "band",
+  "sigring",
+  "sring",
+  "ering",
+  "mring",
+  "first",
+  "slime",
+  "fox",
+  "wolf",
+  "bat",
+  "wisp",
+  "owl",
+  "hawk",
+  "drake",
+  "phoenix",
+  "shade"
+ ],
+ "failed": [],
+ "report": {
+  "slime": "pet (by his left foot); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "fox": "pet (by his left foot); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "wolf": "pet (by his left foot); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "bat": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "wisp": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "owl": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "hawk": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "drake": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "phoenix": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "shade": "pet (at his left shoulder); most touching 0 px; most hidden 0%; in the headshot 0 px; out of the Inventory picture 0.0%; 300 checks",
+  "hood": "skinned; worst poke-through 0.97% (mix: hood and coat, equip peak, side); worst hidden 5% behind coat; worst sunk 1% (equip peak, front); 168 checks",
+  "helm": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 2% (idle 5.2 s, three-quarter); 196 checks",
+  "shirt": "skinned; worst poke-through 0.00%; worst hidden 0% behind wraps; worst sunk 0% (equip half, three-quarter); 112 checks",
+  "plate": "skinned; worst poke-through 0.00%; worst hidden 0% behind pendant; worst sunk 8% (idle 7.8 s, side); 168 checks",
+  "coat": "skinned; worst poke-through 0.00%; worst hidden 0% behind eshield; worst sunk 0% (idle 2.6 s, three-quarter); 196 checks",
+  "wraps": "skinned; worst poke-through 0.00%; worst hidden 9% behind mblade; worst sunk 10% (idle 7.8 s, three-quarter); 196 checks",
+  "gaunt": "skinned; worst poke-through 0.00%; worst hidden 5% behind sword; worst sunk 1% (idle 0.0 s, back); 224 checks",
+  "cargo": "skinned; worst poke-through 0.00%; worst hidden 1% behind runners; worst sunk 0% (idle 5.2 s, front); 224 checks",
+  "greaves": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 7.8 s, side); 224 checks",
+  "runners": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 4% (idle 7.8 s, back); 168 checks",
+  "boots": "skinned; worst poke-through 0.00%; worst hidden 2% behind cargo; worst sunk 0%; 224 checks",
+  "cloak": "skinned; worst poke-through 0.00%; worst hidden 3% behind dragon; worst sunk 0% (idle 7.8 s, three-quarter); 168 checks",
+  "dagger": "rigid piece; worst poke-through 0.00%; worst hidden 1% behind coat; worst sunk 4% (idle 2.6 s, three-quarter); 112 checks",
+  "fang": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 3% (idle 7.8 s, three-quarter); 140 checks",
+  "sword": "rigid piece; worst poke-through 0.00%; worst hidden 10% behind shirt; worst sunk 8% (equip peak, three-quarter); 196 checks",
+  "shield": "rigid piece; worst poke-through 0.00%; worst hidden 0% behind dragon; worst sunk 0%; 168 checks",
+  "killer": "rigid piece; worst poke-through 0.00%; worst hidden 4% behind coat; worst sunk 2% (idle 5.2 s, front); 140 checks",
+  "tome": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 140 checks",
+  "pendant": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 196 checks",
+  "ring": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 252 checks",
+  "vest": "skinned; worst poke-through 0.00%; worst hidden 0% behind eheart; worst sunk 9% (idle 10.4 s, side); 84 checks",
+  "sjacket": "skinned; worst poke-through 0.40% (alone, equip peak, side); worst hidden 1% behind eshield; worst sunk 0% (idle 2.6 s, back); 84 checks",
+  "ecuirass": "skinned; worst poke-through 0.00%; worst hidden 0% behind eshield; worst sunk 8% (idle 7.8 s, side); 112 checks",
+  "mmail": "skinned; worst poke-through 0.00%; worst hidden 0% behind eshield; worst sunk 0% (idle 2.6 s, three-quarter); 112 checks",
+  "dragon": "skinned; worst poke-through 0.00%; worst hidden 0% behind stormbr; worst sunk 0% (idle 2.6 s, three-quarter); 112 checks",
+  "lgloves": "skinned; worst poke-through 0.00%; worst hidden 7% behind nblade; worst sunk 2% (equip half, back); 84 checks",
+  "bracers": "skinned; worst poke-through 0.00%; worst hidden 5% behind ksword; worst sunk 2% (idle 2.6 s, back); 112 checks",
+  "efists": "skinned; worst poke-through 0.00%; worst hidden 5% behind sword; worst sunk 1% (idle 0.0 s, back); 112 checks",
+  "mhands": "skinned; worst poke-through 0.00%; worst hidden 5% behind ksword; worst sunk 1% (idle 0.0 s, back); 112 checks",
+  "stormbr": "skinned; worst poke-through 0.00%; worst hidden 5% behind ksword; worst sunk 1% (idle 0.0 s, back); 84 checks",
+  "track": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 84 checks",
+  "trail": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 2.6 s, front); 56 checks",
+  "sleggings": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 2.6 s, front); 84 checks",
+  "egreaves": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 2.6 s, front); 112 checks",
+  "mlegs": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 2.6 s, front); 112 checks",
+  "wraith": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 2.6 s, front); 84 checks",
+  "hightops": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 1% (idle 7.8 s, side); 84 checks",
+  "tboots": "skinned; worst poke-through 0.00%; worst hidden 0% behind trail; worst sunk 1% (idle 0.0 s, front); 112 checks",
+  "sboots": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 7.8 s, front); 112 checks",
+  "eboots": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 7.8 s, front); 84 checks",
+  "mboots": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 2.6 s, front); 112 checks",
+  "windrun": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 1% (idle 7.8 s, side); 84 checks",
+  "gcape": "skinned; worst poke-through 0.00%; worst hidden 3% behind dragon; worst sunk 0% (idle 7.8 s, three-quarter); 84 checks",
+  "ecape": "skinned; worst poke-through 0.00%; worst hidden 0%; worst sunk 0% (idle 7.8 s, three-quarter); 84 checks",
+  "mmantle": "skinned; worst poke-through 0.00%; worst hidden 3% behind mmail; worst sunk 0% (idle 7.8 s, three-quarter); 84 checks",
+  "goggles": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 1% (idle 2.6 s, three-quarter); 112 checks",
+  "smask": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "horns": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 1% (idle 2.6 s, three-quarter); 84 checks",
+  "mcrown": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 1% (idle 2.6 s, three-quarter); 112 checks",
+  "headband": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 1% (idle 2.6 s, three-quarter); 112 checks",
+  "pack": "rigid piece; worst poke-through 0.00%; worst hidden 0% behind coat; worst sunk 0% (idle 7.8 s, three-quarter); 140 checks",
+  "quiver": "rigid piece; worst poke-through 0.00%; worst hidden 2% behind coat; worst sunk 0%; 112 checks",
+  "sheaths": "rigid piece; worst poke-through 0.00%; worst hidden 2% behind hood; worst sunk 0%; 140 checks",
+  "bokken": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 9% (equip peak, three-quarter); 84 checks",
+  "hatchet": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 4% (equip peak, three-quarter); 112 checks",
+  "ksword": "rigid piece; worst poke-through 0.00%; worst hidden 4% behind coat; worst sunk 6% (equip peak, three-quarter); 112 checks",
+  "nblade": "rigid piece; worst poke-through 0.00%; worst hidden 7% behind coat; worst sunk 11% (equip peak, three-quarter); 84 checks",
+  "mblade": "rigid piece; worst poke-through 0.00%; worst hidden 9% behind mmail; worst sunk 7% (equip peak, three-quarter); 112 checks",
+  "buckler": "rigid piece; worst poke-through 0.00%; worst hidden 1% behind sjacket; worst sunk 0%; 112 checks",
+  "eshield": "rigid piece; worst poke-through 0.00%; worst hidden 1% behind coat; worst sunk 0%; 140 checks",
+  "mtome": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "lantern": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "tag": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "charm": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 84 checks",
+  "amulet": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "eheart": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 13% (idle 7.8 s, front); 112 checks",
+  "mneck": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 11% (idle 2.6 s, front); 112 checks",
+  "coin": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "band": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "sigring": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 84 checks",
+  "sring": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks",
+  "ering": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 84 checks",
+  "mring": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 84 checks",
+  "first": "rigid piece; worst poke-through 0.00%; worst hidden 0%; worst sunk 0%; 112 checks"
  }
 }

@@ -331,6 +331,48 @@ input{font:inherit;color:inherit}
 .bag-it.is-sel{border-color:var(--rc);background:color-mix(in srgb,var(--rc) 16%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--rc) 45%,transparent)}
 .bag-on{position:absolute;left:4px;top:2px;font-style:normal;font-family:var(--f-head);font-size:9px;letter-spacing:.1em;color:var(--green);font-weight:600}
 .sl-loot-it{display:block;font-weight:600;color:var(--rc)!important;margin-top:3px;font-size:14px!important}
+/* shop and loot (copied from the agreed mockup, shop design 23 Dec) */
+.sh-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 14px}
+.sh-tabs .hb-chip{text-align:center;padding:9px 2px;min-height:40px;background:none;font:inherit;font-size:13px}
+.sh-ranks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}
+.sh-rk{height:42px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);color:var(--rc);font-family:var(--f-head);font-weight:600;font-size:16px;border-radius:3px;background:rgba(var(--well-rgb),.6)}
+.sh-rk.is-on{background:color-mix(in srgb,var(--rc) 18%,transparent);border-color:var(--rc);box-shadow:0 0 10px color-mix(in srgb,var(--rc) 45%,transparent)}
+.sh-rk.is-lock{opacity:.45}
+.sh-rk.is-lock.is-on{opacity:.8}
+.sh-set{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.sh-set b{font-family:var(--f-head);font-size:13px;letter-spacing:.14em;font-weight:600}
+.sh-set span{font-size:12px;color:var(--text-2);white-space:nowrap}
+.sh-lock{font-size:12.5px;line-height:1.45;color:var(--text-2);border:1px dashed rgba(255,90,115,.5);padding:8px 10px;margin-bottom:6px;border-radius:3px}
+.sh-lock.is-ok{border-color:rgba(var(--sys-rgb),.3)}
+.sh-sub{font-family:var(--f-head);font-size:11px;letter-spacing:.16em;color:var(--quiet);margin:16px 0 2px;text-transform:uppercase}
+.sh-row{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;padding:9px 0;border:0;border-top:1px solid rgba(var(--sys-rgb),.13);width:100%;text-align:left;background:none;color:inherit;font:inherit;min-height:60px}
+.sh-ic{width:42px;height:42px;border:1px solid var(--rc);display:grid;place-items:center;color:var(--rc);border-radius:3px;font-family:var(--f-head);font-weight:600;font-size:17px;box-shadow:0 0 6px color-mix(in srgb,var(--rc) 35%,transparent)}
+.sh-ic svg{width:26px;height:26px}
+.sh-row.is-chest .sh-ic svg{width:36px;height:30px;--sys-2:var(--rc);--sys:var(--rc)}
+.sh-t{min-width:0;display:block}
+.sh-t b{display:block;font-size:14px;font-weight:600;color:var(--rc);line-height:1.25}
+.sh-t span{display:block;font-size:11.5px;color:var(--text-2);margin-top:2px;line-height:1.35}
+.sh-p{font-family:var(--f-head);font-size:14px;color:var(--gold);font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;letter-spacing:.04em}
+.sh-p svg{width:15px;height:15px}
+.sh-p.is-dim{opacity:.5}
+.sh-p.is-own{color:var(--green);font-size:11.5px;letter-spacing:.14em}
+.sh-p.is-no{color:var(--quiet);font-size:11px;letter-spacing:.12em}
+.sh-big{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;margin-bottom:10px}
+.sh-big .sh-ic{width:56px;height:56px}
+.sh-big .sh-ic svg{width:34px;height:34px}
+.sh-big .sh-t b{font-size:16px}
+.sh-big .sh-t span{font-size:12.5px}
+.sh-try{margin-top:10px;border:1px dashed var(--rc);background:rgba(var(--well-rgb),.55);padding:10px;border-radius:3px;display:grid;gap:10px}
+.sh-try small{display:block;font-family:var(--f-head);font-size:10.5px;letter-spacing:.16em;color:var(--gold)}
+.sh-try b{display:block;font-size:14.5px;color:var(--rc);font-weight:600;margin-top:2px}
+.sh-try span{font-size:11.5px;color:var(--text-2)}
+.sh-try-b{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sh-pet{margin-top:10px;width:100%;min-height:46px;display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;text-align:left;padding:6px 10px;border:1px solid rgba(var(--sys-rgb),.25);border-radius:3px;background:none;color:inherit;font:inherit;--rc:var(--sys-2)}
+.sh-pet svg{width:24px;height:24px}
+.sh-pet small{display:block;font-family:var(--f-head);font-size:10px;letter-spacing:.16em;color:var(--quiet)}
+.sh-pet b{display:block;font-size:13px;font-weight:600;color:var(--rc)}
+.sh-pet i{font-style:normal;font-size:12px;color:var(--sys-2)}
+.sh-link{background:none;border:0;border-bottom:1px dotted currentColor;font:inherit;padding:0;min-height:24px}
 
 /* tab bar */
 .sl-tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);height:76px;padding:6px 8px 18px;position:relative;z-index:2;

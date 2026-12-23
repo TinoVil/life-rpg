@@ -503,6 +503,427 @@ const VIS = {
   }
 };
 
+// ---------- shop and loot: the new rigid pieces (catalogue: "Life RPG - Shop and loot.md"; shapes from the approved mockup) ----------
+// Each is a few shapes on ONE anchor (head, chest, haR, haL, elL), made with the helpers above. On the anime model the
+// bands sit at the brow round his hair like the Knight's Circlet (browBand), the Shadow Mask follows his face (VISV.smask)
+// and the back pieces sit just behind whatever he wears on his back and shoulders (eachVert, backLayers).
+function MM(c) { return M(c, { metalness: 0.9 }); }
+// a sword or dagger in a hand. o: hand, tilt, hl (grip length), gw (guard width), len, w, curve, blade, guard, grip, wood, rune, runeLen, pommel
+function wpn(a, o) {
+  const g = a(o.hand || 'haR', 0, -0.045, 0.012); g.rotation.x = o.tilt == null ? 2.68 : o.tilt;
+  const gm = o.wood ? M(o.guard) : MM(o.guard);
+  cyl(g, 0.014, 0.014, o.hl, M(o.grip == null ? 0x3a271d : o.grip), 0, 0, 0);
+  box(g, o.gw, 0.014, 0.026, gm, 0, o.hl / 2 + 0.007, 0);
+  sph(g, 0.018, o.pommel != null ? G(o.pommel, 2.2) : gm, 0, -o.hl / 2 - 0.01, 0);
+  add(g, blade(o.len, o.w, o.curve || 0), o.wood ? M(o.blade) : MM(o.blade), 0, o.hl / 2 + 0.014, 0);
+  if (o.rune != null) { const rl = o.len * (o.runeLen || 0.8); box(g, 0.008, rl, 0.014, G(o.rune, 2.2), 0, o.hl / 2 + 0.03 + rl / 2, 0); }
+  return g;
+}
+// a chain round the neck with something on it. o: chain, kind (gem, tag, coin, tooth), gem, size, cage, cord
+function neckv(a, o) {
+  const g = a('chest', 0, 0.17, 0.03);
+  const ch = tor(g, 0.09, 0.003, o.cord ? M(o.chain) : MM(o.chain), 0, 0, 0);
+  ch.rotation.x = PI / 2 + 0.75; ch.scale.set(1, 1.5, 1);
+  const s = o.size || 0.02;
+  let gem;
+  if (o.kind === 'tag') { gem = box(g, 0.02, 0.032, 0.004, MM(o.gem), 0, -0.11, 0.12); }
+  else if (o.kind === 'coin') { gem = cyl(g, 0.02, 0.02, 0.004, MM(o.gem), 0, -0.11, 0.12); gem.rotation.x = PI / 2; }
+  else if (o.kind === 'tooth') { gem = spike(g, [0, -0.095, 0.12], [0, -1, 0.1], 0.04, 0.009, M(o.gem)); }
+  else {
+    gem = add(g, new THREE.OctahedronGeometry(s), G(o.gem, 3), 0, -0.11, 0.12);
+    gem.scale.set(0.8, 1.2, 0.5);
+    FX.neck = gem;                                    // only a gem turns
+    if (o.cage != null) { tor(g, s * 1.55, 0.003, MM(o.cage), 0, -0.11, 0.12); }
+  }
+}
+// a ring on the left hand. o: band, thick, stone, size
+function ringv(a, o) {
+  const g = a('haL', 0, -0.07, 0.02);
+  tor(g, 0.016, o.thick || 0.005, MM(o.band), 0, 0, 0).rotation.y = PI / 2;
+  if (o.stone != null) { sph(g, o.size || 0.007, G(o.stone, 3), 0, 0, 0.022); }
+}
+// a shield on the left forearm. o: r, tall, face, metal, rim, boss, glow
+function shieldv(a, o) {
+  const g = a('elL', 0.055, -0.14, 0.02); g.rotation.y = -0.6;
+  const s = grp(g, 0, 0, 0); s.scale.y = o.tall || 1;       // the stretch is on an inner group: the equip flash scales the outer one
+  cyl(s, o.r, o.r, 0.03, o.metal ? MM(o.face) : M(o.face), 0, 0, 0).rotation.z = PI / 2;
+  tor(s, o.r, 0.012, MM(o.rim), 0, 0, 0).rotation.y = PI / 2;
+  if (o.glow != null) {
+    box(s, 0.006, o.r * 1.5, 0.014, G(o.glow, 2.2), 0.017, 0, 0);
+    box(s, 0.006, 0.014, o.r * 1.1, G(o.glow, 2.2), 0.017, o.r * 0.15, 0);
+  } else { sph(s, 0.05, MM(o.boss == null ? o.rim : o.boss), 0.02, 0, 0, 0.6, 1, 1); }
+}
+// a floating book. o: cover, page, glow, corner
+function tomev(a, o) {
+  const g = a('haL', 0.06, -0.06, 0.12);
+  g.userData.y0 = -0.06; FX.off = g;
+  const t = grp(g, 0, 0, 0); t.rotation.set(-0.3, -0.5, 0.15);
+  const C = M(o.cover);
+  box(t, 0.16, 0.21, 0.008, C, 0, 0, 0.021);
+  box(t, 0.16, 0.21, 0.008, C, 0, 0, -0.021);
+  box(t, 0.008, 0.21, 0.05, C, -0.076, 0, 0);
+  box(t, 0.148, 0.2, 0.034, M(o.page), 0.004, 0, 0);
+  tor(t, 0.035, 0.004, G(o.glow, 2.5), 0, 0, 0.026);
+  if (o.corner != null) { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { box(t, 0.026, 0.026, 0.011, MM(o.corner), c[0] * 0.068, c[1] * 0.093, 0.022); }); }
+}
+// On the anime model a band goes round the hair at the brow, placed and sized like the Knight's Circlet (VISV.helm).
+// Returns the group to build in: it is stretched to the hair. Pieces on the band go in keep(), which moves them with the
+// stretch but keeps their own shape. On the built hunter nothing is moved or stretched.
+function browBand(g) {
+  const f = grp(g, 0, 0, 0);
+  if (!vrm) { return f; }
+  const le = vb('leftEye'), re = vb('rightEye');
+  if (le && re && g.parent) {
+    hero.updateMatrixWorld(true);
+    const e = new V3(), e2 = new V3();
+    le.getWorldPosition(e); re.getWorldPosition(e2); e.add(e2).multiplyScalar(0.5);
+    g.parent.worldToLocal(e);
+    g.position.set(0, e.y + 0.035, 0);
+    if (e.z < 0) { g.rotation.y = PI; }
+  }
+  let hr = hairRing(g, -0.03, 0.045);
+  if (hr) {
+    g.position.y += Math.sin(0.22) * (hr.rz + 0.018) + 0.012;
+    hr = hairRing(g, -0.03, 0.045) || hr;
+    f.position.set(0, 0, hr.cz);
+    f.scale.set(Math.max(1, (hr.rx + 0.018) / 0.1008), 1, Math.max(1, (hr.rz + 0.018) / 0.112));
+  }
+  g.userData.hr = hr;
+  return f;
+}
+function keep(f, x, y, z) { const u = grp(f, x, y, z); u.scale.set(1 / f.scale.x, 1 / f.scale.y, 1 / f.scale.z); return u; }
+// a band over the hair with things on it. o: band, thick, cloth, glow, points, horns, tails, lens
+function circv(a, o) {
+  const f = browBand(a('head', 0, 0.035, 0));
+  const bm = o.cloth ? M(o.band) : MM(o.band);
+  const band = flat(tor(f, 0.112, o.thick || 0.007, bm, 0, 0, 0)); band.rotation.x = PI / 2 + 0.22; band.scale.set(0.9, 1, 1);
+  if (o.glow != null) { const gem = add(keep(f, 0, -0.012, 0.113), new THREE.OctahedronGeometry(0.011), G(o.glow, 3), 0, 0, 0); gem.scale.set(0.8, 1.2, 0.5); }
+  if (o.points) {                                             // crown points across the front
+    for (let i = 0; i < o.points; i++) {
+      const u = i / (o.points - 1) - 0.5, an = u * 2.0, mid = Math.abs(u) < 0.01;
+      spike(keep(f, Math.sin(an) * 0.1, -0.012 + Math.abs(u) * 0.03, Math.cos(an) * 0.108), [0, 0, 0], [Math.sin(an) * 0.25, 1, Math.cos(an) * 0.2], mid ? 0.07 : 0.048, 0.012, bm);
+    }
+  }
+  if (o.horns != null) {
+    SIDES.forEach(function (s) {
+      const h = keep(f, s[1] * 0.088, 0.01, 0.03);
+      spike(h, [0, 0, 0], [s[1] * 0.45, 1, -0.35], 0.13, 0.017, MM(o.horns));
+      if (o.glow != null) { sph(h, 0.007, G(o.glow, 3), s[1] * 0.052, 0.117, -0.041); }
+    });
+  }
+  if (o.tails) {                                              // the knot and two tails of a headband
+    const k = keep(f, 0, 0, -0.112);
+    sph(k, 0.014, bm, 0, 0.022, 0);
+    [-1, 1].forEach(function (s) { const t = box(k, 0.016, 0.09, 0.004, bm, s * 0.014, -0.025, -0.01); t.rotation.set(0.3, 0, s * 0.25); });
+  }
+  if (o.lens != null) {                                       // goggles pushed up on the forehead
+    [-1, 1].forEach(function (s) {
+      const l = grp(keep(f, s * 0.034, -0.012, 0.106), 0, 0, 0); l.rotation.set(-0.22, s * 0.3, 0);
+      cyl(l, 0.024, 0.024, 0.016, DARK, 0, 0, 0).rotation.x = PI / 2;
+      cyl(l, 0.018, 0.018, 0.004, G(o.lens, 1.2), 0, 0, 0.009).rotation.x = PI / 2;
+    });
+    box(keep(f, 0, -0.012, 0.112), 0.02, 0.008, 0.01, DARK, 0, 0, 0);
+  }
+}
+// every vertex of these objects (skinned or rigid, only what is shown) as he stands now, in group g's frame
+function eachVert(g, objs, fn) {
+  hero.updateMatrixWorld(true); _bm.clear();
+  const inv = g.matrixWorld.clone().invert(), v = new V3(), mw = new THREE.Matrix4();
+  objs.forEach(function (root) {
+    if (!root || !root.traverse) { return; }
+    root.traverse(function (o) {
+      if (!o.isMesh || o.userData.ink || !o.geometry || !o.geometry.attributes.position) { return; }
+      for (let p = o; p; p = p.parent) { if (!p.visible) { return; } }
+      const used = usedOf(o), list = [];
+      for (let i = 0; i < used.length; i++) { if (used[i]) { list.push(i); } }
+      if (o.isSkinnedMesh && o.skeleton && o.geometry.attributes.skinIndex) {
+        const P = posed(o, list);
+        for (let q = 0; q < list.length; q++) { v.set(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]).applyMatrix4(inv); fn(v); }
+      } else {
+        mw.multiplyMatrices(inv, o.matrixWorld);
+        const pos = o.geometry.attributes.position;
+        for (let q = 0; q < list.length; q++) { v.fromBufferAttribute(pos, list[q]).applyMatrix4(mw); fn(v); }
+      }
+    });
+  });
+  _bm.clear();
+}
+// what is under a back piece: his skin, his own top, what he wears on his chest, head and neck (a hood's cowl, a chain)
+function backLayers(hair) {
+  return [].concat(bodySkin, modelCloth.chest, parts.chest || [], parts.head || [], parts.neck || [], hair ? hairMeshes : []);
+}
+const BACKFIT = { pack: 1, quiver: 1, sheaths: 1 };     // put on again when the chest, head or neck piece changes
+// a pack on his back, its straps over his shoulders
+function packv(a) {
+  const g = a('chest', 0, 0.0, -0.17);
+  // the strap arcs (in g's frame): centre height, back and front ends, height of the top
+  const st = [{ s: -1, yc: 0.1, zb: 0.055, zf: 0.285, ry: 0.115 }, { s: 1, yc: 0.1, zb: 0.055, zf: 0.285, ry: 0.115 }];
+  if (vrm) {
+    let zmin = 1e9;
+    const sl = [[], []];
+    eachVert(g, backLayers(false), function (v) {
+      if (Math.abs(v.x) < 0.14 && v.y > -0.17 && v.y < 0.18 && v.z < zmin) { zmin = v.z; }
+      st.forEach(function (q, k) { if (Math.abs(v.x - q.s * 0.11) < 0.03 && v.y > 0.08) { sl[k].push(v.y, v.z); } });
+    });
+    if (zmin < 1e8) {
+      const dz = zmin - 0.008 - 0.055;                 // the pack's front face 8 mm behind his back
+      g.position.z += dz;
+      st.forEach(function (q, k) {
+        const L = sl[k], t = 0.012 + 0.006;            // strap tube and room
+        let zf = -1e9;
+        for (let i = 0; i < L.length; i += 2) { if (L[i] < q.yc + 0.25) { zf = Math.max(zf, L[i + 1] - dz); } }
+        if (zf < -1e8) { return; }
+        q.zf = zf + t;
+        const zc = (q.zb + q.zf) / 2, r = (q.zf - q.zb) / 2;
+        // the strap follows the line of his shoulder (and of a cowl or collar on it), front to back: in 12 steps,
+        // the highest point of what is under it, plus the tube and room. Only up to the shoulder's height
+        // (q.yc + SH), so the side of his head, his hair or a hood's sides do not lift it into poles
+        const N = 12, SH = 0.2, hb = [];
+        for (let j = 0; j < N; j++) { hb.push(-1e9); }
+        for (let i = 0; i < L.length; i += 2) {
+          const y = L[i], z = L[i + 1] - dz, j = Math.floor((z - q.zb) / (q.zf - q.zb) * N);
+          if (j >= 0 && j < N && y < q.yc + SH) { hb[j] = Math.max(hb[j], y); }
+        }
+        const path = [[q.yc, q.zb]];
+        for (let j = 0; j < N; j++) {
+          const h = Math.max(hb[j], j > 0 ? hb[j - 1] : -1e9, j < N - 1 ? hb[j + 1] : -1e9) + t + 0.004;
+          path.push([Math.max(h, q.yc + 0.02), q.zb + (j + 0.5) / N * (q.zf - q.zb)]);
+        }
+        path.push([q.yc, q.zf]);
+        q.path = path;
+        q.ry = r;
+      });
+    }
+  }
+  box(g, 0.25, 0.32, 0.11, M(0x4a4f45), 0, 0, 0);
+  box(g, 0.255, 0.08, 0.118, M(0x3b4038), 0, 0.125, 0);
+  box(g, 0.15, 0.11, 0.03, M(0x3b4038), 0, -0.07, -0.065);
+  st.forEach(function (q) {
+    if (q.path) {
+      add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q.path.map(function (p) { return new V3(q.s * 0.11, p[0], p[1]); })), 40, 0.012, 8, false), LEATHER, 0, 0, 0);
+      return;
+    }
+    const r = (q.zf - q.zb) / 2;
+    const m = add(g, new THREE.TorusGeometry(r, 0.012, 8, 24, PI), LEATHER, q.s * 0.11, q.yc, (q.zb + q.zf) / 2);
+    m.rotation.y = PI / 2; m.scale.y = q.ry / r;
+  });
+}
+// a quiver over his right shoulder: the tube, its rim, five arrows
+function quiverv(a) {
+  const g = a('chest', 0.04, 0.02, -0.15);
+  if (vrm) {
+    // just behind his back along the whole tube; the arrows clear his hair as well
+    const c = Math.cos(0.45), s = Math.sin(0.45);
+    let zt = 1e9, za = 1e9;
+    eachVert(g, backLayers(true), function (v) {
+      const t = -v.x * s + v.y * c, d = Math.abs(v.x * c + v.y * s);     // along and across the tube
+      if (t > -0.27 && t < 0.27 && d < 0.065 && v.z < zt) { zt = v.z; }
+      if (t >= 0.25 && t < 0.46 && d < 0.045 && v.z < za) { za = v.z; }
+    });
+    const dz = Math.min(zt < 1e8 ? zt - 0.008 - 0.05 : 0, za < 1e8 ? za - 0.008 - 0.03 : 0);
+    g.position.z += dz;
+  }
+  const q = grp(g, 0, 0, 0); q.rotation.z = 0.45;          // leans over the right shoulder
+  cyl(q, 0.05, 0.042, 0.5, LEATHER, 0, 0, 0);
+  flat(tor(q, 0.05, 0.006, STEEL, 0, 0.25, 0));
+  for (let i = 0; i < 5; i++) {
+    const an = i / 5 * PI * 2, x = Math.cos(an) * 0.022, z = Math.sin(an) * 0.022;
+    cyl(q, 0.004, 0.004, 0.2, M(0x8a623c), x, 0.33, z);
+    box(q, 0.02, 0.05, 0.003, M(0x5fd38a), x, 0.4, z).rotation.y = an;
+  }
+}
+// two black sheaths crossed on his back, the grips above his shoulders
+function sheathsv(a) {
+  const g = a('chest', 0, 0.02, -0.15);
+  if (vrm) {
+    const c = Math.cos(0.6), s = Math.sin(0.6);
+    let zb = 1e9, zt = 1e9;
+    eachVert(g, backLayers(true), function (v) {
+      [-1, 1].forEach(function (k) {
+        const t = -v.x * k * s + v.y * c, d = Math.abs(v.x * c + v.y * k * s);
+        if (d > 0.04 || t < -0.29 || t > 0.47) { return; }
+        if (t < 0.28) { zb = Math.min(zb, v.z); } else { zt = Math.min(zt, v.z); }
+      });
+    });
+    const dz = Math.min(zb < 1e8 ? zb - 0.006 - 0.022 : 0, zt < 1e8 ? zt - 0.006 - 0.029 : 0);
+    g.position.z += dz;
+  }
+  SIDES.forEach(function (s) {
+    const q = grp(g, 0, 0, -s[1] * 0.012); q.rotation.z = s[1] * 0.6;
+    box(q, 0.045, 0.55, 0.02, M(0x14161d), 0, 0, 0);
+    box(q, 0.07, 0.012, 0.026, DARK, 0, 0.285, 0);
+    cyl(q, 0.013, 0.013, 0.14, LEATHER, 0, 0.36, 0);
+    sph(q, 0.017, G(0x8a6cff, 2.2), 0, 0.44, 0);
+  });
+}
+Object.assign(VIS, {
+  /* main hand */
+  bokken: function (a) { wpn(a, { hl: 0.18, gw: 0.05, len: 0.7, w: 0.035, curve: 0.02, blade: 0x8a623c, guard: 0x6b4a2e, grip: 0x6b4a2e, wood: true }); },
+  ksword: function (a) { wpn(a, { hl: 0.18, gw: 0.2, len: 0.8, w: 0.05, blade: 0xc4ced8, guard: 0xc4ced8, rune: 0x3ec6ff, runeLen: 0.3 }); },
+  nblade: function (a) { wpn(a, { hl: 0.22, gw: 0.06, len: 0.85, w: 0.035, curve: 0.05, blade: 0x1a1c24, guard: 0x2c3240, grip: 0x14161d, rune: 0x8a6cff, runeLen: 0.85 }); },
+  mblade: function (a) { wpn(a, { hl: 0.26, gw: 0.3, len: 1.1, w: 0.075, blade: 0x0b0c10, guard: 0xd8be7e, grip: 0x14161d, rune: 0xff4d6d, runeLen: 0.7, pommel: 0xff4d6d }); },
+  hatchet: function (a) {
+    const g = a('haR', 0, -0.045, 0.012); g.rotation.x = 2.9;
+    cyl(g, 0.013, 0.015, 0.4, M(0x6b4a2e), 0, 0.13, 0);
+    const hd = grp(g, 0, 0.3, 0);
+    box(hd, 0.035, 0.07, 0.024, STEEL, 0, 0, 0);
+    const bl = add(hd, blade(0.1, 0.09, 0), STEEL, 0.012, 0, 0); bl.rotation.z = -PI / 2;
+  },
+  /* off hand */
+  buckler: function (a) { shieldv(a, { r: 0.15, face: 0x5a3d28, rim: 0xc4ced8 }); },
+  eshield: function (a) { shieldv(a, { r: 0.2, tall: 1.4, face: 0x1a1c24, metal: true, rim: 0x2c3240, glow: 0xff6a30 }); },
+  mtome: function (a) { tomev(a, { cover: 0x0b0c10, page: 0xe8dcc0, glow: 0xff4d6d, corner: 0xd8be7e }); },
+  lantern: function (a) {
+    const g = a('haL', 0.07, -0.05, 0.12);
+    g.userData.y0 = -0.05; FX.off = g;
+    cyl(g, 0.02, 0.045, 0.02, DARK, 0, 0.065, 0);
+    cyl(g, 0.045, 0.035, 0.014, DARK, 0, -0.065, 0);
+    for (let i = 0; i < 4; i++) { const an = i * PI / 2 + PI / 4; cyl(g, 0.004, 0.004, 0.12, DARK, Math.cos(an) * 0.036, 0, Math.sin(an) * 0.036); }
+    sph(g, 0.026, G(0x8a6cff, 3), 0, 0, 0);
+    tor(g, 0.016, 0.003, DARK, 0, 0.092, 0);
+  },
+  /* neck */
+  tag: function (a) { neckv(a, { chain: 0xc4ced8, kind: 'tag', gem: 0xc4ced8 }); },
+  charm: function (a) { neckv(a, { chain: 0x3a271d, cord: true, kind: 'tooth', gem: 0xe8dcc0 }); },
+  coin: function (a) { neckv(a, { chain: 0x3a271d, cord: true, kind: 'coin', gem: 0xd8be7e }); },
+  amulet: function (a) { neckv(a, { chain: 0x2c3240, gem: 0x8a6cff }); },
+  eheart: function (a) { neckv(a, { chain: 0xd8be7e, gem: 0xff6a30, size: 0.028, cage: 0x2c3240 }); },
+  mneck: function (a) { neckv(a, { chain: 0xd8be7e, gem: 0xff4d6d, size: 0.03, cage: 0xd8be7e }); },
+  /* ring */
+  band: function (a) { ringv(a, { band: 0x2c3240 }); },
+  sigring: function (a) { ringv(a, { band: 0xc4ced8, stone: 0x3ec6ff }); },
+  sring: function (a) { ringv(a, { band: 0x14161d, stone: 0x8a6cff }); },
+  ering: function (a) { ringv(a, { band: 0x1a1c24, thick: 0.007, stone: 0xff6a30, size: 0.009 }); },
+  mring: function (a) { ringv(a, { band: 0xd8be7e, thick: 0.007, stone: 0xff4d6d, size: 0.009 }); },
+  first: function (a) { ringv(a, { band: 0xe8e4dc, stone: 0xbfe8ff, size: 0.009 }); },
+  /* head: all of these leave the hair and the face seen */
+  goggles: function (a) { circv(a, { band: 0x3a271d, cloth: true, lens: 0x5fd38a }); },
+  headband: function (a) { circv(a, { band: 0xb3122e, cloth: true, thick: 0.009, tails: true }); },
+  horns: function (a) { circv(a, { band: 0x1a1c24, glow: 0xff6a30, horns: 0x1a1c24 }); },
+  mcrown: function (a) { circv(a, { band: 0xd8be7e, thick: 0.009, glow: 0xff4d6d, points: 5 }); },
+  smask: function (a) {
+    // a half-mask over nose, mouth and chin: a part of a sphere in front of the lower face (the anime model: VISV.smask)
+    const g = a('head', 0, -0.03, 0.012);
+    const m = add(g, new THREE.SphereGeometry(0.082, 24, 12, PI / 2 - 0.8, 1.6, PI * 0.5, PI * 0.3), M(0x14161d), 0, 0, 0);
+    m.scale.set(0.86, 1.05, 1);
+    [-1, 1].forEach(function (s) { const l = box(g, 0.022, 0.004, 0.004, G(0x8a6cff, 2), s * 0.022, -0.028, 0.076); l.rotation.z = s * 0.35; });
+  },
+  /* back: rigid pieces on the chest bone, behind the body */
+  pack: packv,
+  quiver: quiverv,
+  sheaths: sheathsv
+});
+
+// ---------- pets: a small rigid figure by the hunter, not on a bone ----------
+// Floor pets stand by his left foot and hop; floating pets hang at his left shoulder and bob. A pet is drawn on its own
+// layer, which the Status headshot camera (camH) does not draw, so it is never in the headshot.
+const PET_LAYER = 1;
+cam.layers.enable(PET_LAYER);
+function eyes(g, x, y, z, c, r) { [-1, 1].forEach(function (s) { sph(g, r || 0.01, c == null ? M(0x0b0c10) : G(c, 3), s * x, y, z); }); }
+function wing(g, s, len, w, m, y, tilt) {
+  const b = add(g, blade(len, w, 0.03), m, s * 0.03, y || 0, 0);
+  b.rotation.z = -s * (PI / 2 - (tilt || 0.35));
+  return b;
+}
+// a four-legged pet facing +z. o: body, eye, tail, tip, size
+function beast(g, o) {
+  const k = o.size || 1, bm = M(o.body);
+  const body = cap(g, 0.05 * k, 0.12 * k, bm, 0, 0.11 * k, 0); body.rotation.x = PI / 2;
+  sph(g, 0.052 * k, bm, 0, 0.165 * k, 0.12 * k);
+  spike(g, [0, 0.155 * k, 0.15 * k], [0, -0.15, 1], 0.06 * k, 0.024 * k, bm);
+  [-1, 1].forEach(function (s) {
+    spike(g, [s * 0.03 * k, 0.2 * k, 0.11 * k], [s * 0.25, 1, -0.1], 0.05 * k, 0.017 * k, bm);
+    [-1, 1].forEach(function (f) { cyl(g, 0.014 * k, 0.012 * k, 0.09 * k, bm, s * 0.03 * k, 0.045 * k, f * 0.065 * k); });
+  });
+  spike(g, [0, 0.13 * k, -0.11 * k], [0, 0.6, -1], 0.16 * k, (o.tail || 0.022) * k, bm);
+  if (o.tip != null) { sph(g, 0.018 * k, G(o.tip, 2.5), 0, 0.212 * k, -0.247 * k); }
+  eyes(g, 0.022 * k, 0.178 * k, 0.16 * k, o.eye, 0.008 * k);
+}
+// a bird that hovers. o: body, wing, eye, beak, tail (glow colour or null), glowWing
+function bird(g, o) {
+  const bm = M(o.body), wm = o.glowWing ? G(o.wing, 1.3) : M(o.wing);
+  sph(g, 0.05, bm, 0, 0, 0, 0.85, 0.85, 1.35);
+  sph(g, 0.036, bm, 0, 0.04, 0.062);
+  spike(g, [0, 0.036, 0.092], [0, -0.25, 1], 0.03, 0.011, M(o.beak == null ? 0xffd84a : o.beak));
+  [-1, 1].forEach(function (s) { wing(g, s, 0.17, 0.085, wm, 0.01, 0.3); });
+  [-1, 0, 1].forEach(function (n) { spike(g, [n * 0.014, -0.005, -0.06], [n * 0.3, 0.1, -1], 0.1, 0.012, o.tail != null ? G(o.tail, 2) : bm); });
+  eyes(g, 0.02, 0.05, 0.088, o.eye, 0.007);
+}
+const PET3 = {
+  slime: function (g) { sph(g, 0.1, M(0x3fc6a0), 0, 0.072, 0, 1, 0.72, 1); eyes(g, 0.034, 0.085, 0.086, null, 0.012); sph(g, 0.012, M(0xeafff6), 0.04, 0.12, 0.05); },
+  bat: function (g) {
+    const m = M(0x2a2233);
+    sph(g, 0.048, m, 0, 0, 0);
+    [-1, 1].forEach(function (s) { spike(g, [s * 0.022, 0.035, 0], [s * 0.3, 1, 0], 0.04, 0.014, m); wing(g, s, 0.16, 0.09, M(0x3a2f48), 0, 0.25); });
+    eyes(g, 0.017, 0.008, 0.043, 0xff4d6d, 0.007);
+  },
+  wisp: function (g) {
+    sph(g, 0.05, G(0xff8a3d, 3), 0, 0, 0);
+    spike(g, [0, 0.03, 0], [0.1, 1, 0], 0.13, 0.04, G(0xffc590, 2));
+    [[0.07, 0.05, 0.02], [-0.06, 0.09, -0.02], [0.02, 0.15, 0.04]].forEach(function (p) { sph(g, 0.011, G(0xffc590, 3), p[0], p[1], p[2]); });
+    eyes(g, 0.017, 0.005, 0.046, null, 0.007);
+  },
+  owl: function (g) {
+    sph(g, 0.07, STEEL, 0, 0, 0, 0.9, 1.15, 0.85);
+    [-1, 1].forEach(function (s) {
+      cyl(g, 0.026, 0.026, 0.01, DARK, s * 0.028, 0.03, 0.056).rotation.x = PI / 2;
+      sph(g, 0.012, G(0x3ec6ff, 3), s * 0.028, 0.03, 0.062);
+      sph(g, 0.05, DARK, s * 0.066, -0.008, 0, 0.35, 1, 0.7);
+      spike(g, [s * 0.035, 0.07, 0.01], [s * 0.35, 1, 0], 0.035, 0.012, STEEL);
+    });
+    spike(g, [0, 0.012, 0.06], [0, -0.6, 1], 0.025, 0.009, GOLDM);
+  },
+  fox: function (g) { beast(g, { body: 0xe8eef5, eye: 0x3ec6ff, tail: 0.04, tip: 0x3ec6ff }); },
+  wolf: function (g) { beast(g, { body: 0x14161d, eye: 0x8a6cff, size: 1.2 }); },
+  hawk: function (g) { bird(g, { body: 0xb8892e, wing: 0x8a6420, eye: 0xffd84a }); },
+  phoenix: function (g) { bird(g, { body: 0xd8431f, wing: 0xff8a3d, glowWing: true, eye: 0xffe08a, tail: 0xffc590 }); },
+  drake: function (g) {
+    const m = M(0x2a1614);
+    cap(g, 0.045, 0.1, m, 0, 0, 0).rotation.x = PI / 2;
+    sph(g, 0.04, m, 0, 0.035, 0.1, 0.9, 0.85, 1.2);
+    spike(g, [0, 0.03, 0.13], [0, -0.1, 1], 0.05, 0.022, m);
+    [-1, 1].forEach(function (s) { spike(g, [s * 0.02, 0.06, 0.085], [s * 0.3, 0.8, -0.8], 0.05, 0.009, M(0x0b0c10)); wing(g, s, 0.18, 0.1, M(0x7a1f10), 0.02, 0.5); });
+    spike(g, [0, 0, -0.09], [0, -0.2, -1], 0.16, 0.022, m);
+    box(g, 0.012, 0.006, 0.12, G(0xff6a30, 2.2), 0, -0.044, 0);
+    eyes(g, 0.02, 0.048, 0.128, 0xff6a30, 0.007);
+  },
+  shade: function (g) {
+    const m = M(0x0b0c10);
+    // a short tail: no lower than the owl, so the shield raised in the equip move passes under it
+    cyl(g, 0.05, 0.008, 0.15, m, 0, 0.0, 0);
+    sph(g, 0.052, m, 0, 0.1, 0);
+    eyes(g, 0.018, 0.105, 0.045, 0x8f9bff, 0.008);
+    [-1, 0, 1].forEach(function (n) { spike(g, [n * 0.026, 0.14, 0.015], [n * 0.2, 1, 0], n ? 0.03 : 0.045, 0.008, GOLDM); });
+    // its blade in front of it, not out to the side, where the raised shield goes in the equip move
+    const bl = add(g, blade(0.11, 0.014, 0), G(0x8f9bff, 1.6), 0.03, 0.01, 0.06); bl.rotation.z = -0.3;
+  }
+};
+const PET_FLOAT = { bat: 1, wisp: 1, owl: 1, hawk: 1, phoenix: 1, drake: 1, shade: 1 };
+const petG = new THREE.Group(); hero.add(petG);
+let petId = null, petFloat = false;
+function petSet(id) {
+  if (!PET3[id]) { id = null; }
+  if (id === petId) { return; }
+  petId = id; clear(petG);
+  if (id) {
+    const g = grp(petG, 0, 0, 0);
+    PET3[id](g);
+    g.rotation.y = -0.45;                                   // it looks a little towards its hunter
+    outline(petG);
+    petFloat = !!PET_FLOAT[id];
+    petG.traverse(function (o) { o.userData.pet = id; o.layers.set(PET_LAYER); });
+    petPlace(clock);
+  }
+}
+// by the left foot it hops, at the left shoulder it bobs; sized to the hunter
+function petPlace(t) {
+  if (!petId) { return; }
+  const pk = vrmInfo.H / 1.77;
+  petG.scale.setScalar(pk);
+  if (petFloat) { petG.position.set(0.31 * pk, (1.45 + 0.03 * Math.sin(t * 1.7)) * pk, 0.1 * pk); petG.rotation.z = 0.06 * Math.sin(t * 0.9); }
+  else { petG.position.set(0.27 * pk, Math.abs(Math.sin(t * 2.1)) * 0.025 * pk, 0.3 * pk); petG.rotation.z = 0; }
+}
+
 const worn = {}, parts = {};
 let curLook = -1;
 // ---------- the anime model (VRM, through the three-vrm plugin); the hunter above is the fallback ----------
@@ -584,8 +1005,123 @@ function hairRing(g, y0, y1) {
   if (n < 20) { return null; }
   return { rx: rx, rz: (zf - zb) / 2, cz: (zf + zb) / 2 };
 }
+// The Shadow Mask on the anime model: a shell that follows his own lower face just in front of it, from under the eyes to
+// under the chin and round to where the cheeks turn away, so it sits on the face (which is smaller than the hair) and cannot
+// sink in. Measured from the face as he stands; the built shape (VIS.smask) if the face cannot be found.
+VISV.smask = function (a) {
+  const g = a('head', 0, 0, 0);
+  if (!maskShell(g)) { VIS.smask(a); }
+};
+function maskShell(g) {
+  const le = vb('leftEye'), re = vb('rightEye');
+  if (!vrm || !le || !re || !g.parent) { return false; }
+  hero.updateMatrixWorld(true);
+  const e = new V3(), e2 = new V3();
+  le.getWorldPosition(e); re.getWorldPosition(e2); e.add(e2).multiplyScalar(0.5);
+  if (g.parent.worldToLocal(e.clone()).z < 0) { g.rotation.y = PI; }    // face the way the face does
+  hero.updateMatrixWorld(true);
+  g.worldToLocal(e);                                                     // the eyes' middle, in g's frame
+  // the bottom of the eyes: the lowest point of the eye whites and the eye lines
+  const eyeM = [];
+  vrm.scene.traverse(function (o) {
+    if (!o.isMesh) { return; }
+    const mn = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { return (m && m.name) || ''; }).join(' ');
+    if (/EyeWhite|Eyeline|Eyelash/i.test(mn)) { eyeM.push(o); }
+  });
+  let yEye = 1e9;
+  eachVert(g, eyeM, function (v) { if (Math.abs(v.x) < 0.09 && v.y < yEye && v.y > e.y - 0.06) { yEye = v.y; } });
+  if (yEye > 1e8) { yEye = e.y - 0.02; }
+  // the front of the face: per 5 mm cell over x and y, the furthest z of his skin
+  const C = 0.005, X0 = -0.11, NX = 44, Y0 = yEye - 0.22, NY = 46;
+  const F = new Float32Array(NX * NY).fill(-1e9);
+  eachVert(g, bodySkin, function (v) {
+    if (v.z < e.z - 0.16) { return; }
+    const ix = Math.floor((v.x - X0) / C), iy = Math.floor((v.y - Y0) / C);
+    if (ix < 0 || iy < 0 || ix >= NX || iy >= NY) { return; }
+    const k = iy * NX + ix; if (v.z > F[k]) { F[k] = v.z; }
+  });
+  // every cell at least as far out as its neighbours (no gaps), then draped: dips are filled and it is smoothed,
+  // but it never goes behind the face
+  const D = new Float32Array(NX * NY).fill(-1e9);
+  for (let iy = 0; iy < NY; iy++) { for (let ix = 0; ix < NX; ix++) {
+    let m = -1e9;
+    for (let b = -1; b <= 1; b++) { for (let c = -1; c <= 1; c++) { const y = iy + b, x = ix + c; if (y >= 0 && x >= 0 && y < NY && x < NX) { m = Math.max(m, F[y * NX + x]); } } }
+    D[iy * NX + ix] = m;
+  } }
+  let S = D.slice();
+  for (let it = 0; it < 3; it++) {
+    const T = new Float32Array(NX * NY);
+    for (let iy = 0; iy < NY; iy++) { for (let ix = 0; ix < NX; ix++) {
+      const k = iy * NX + ix;
+      if (D[k] < -1e8) { T[k] = -1e9; continue; }
+      let s = 0, n = 0;
+      for (let b = -1; b <= 1; b++) { for (let c = -1; c <= 1; c++) { const y = iy + b, x = ix + c; if (y >= 0 && x >= 0 && y < NY && x < NX && S[y * NX + x] > -1e8) { s += S[y * NX + x]; n++; } } }
+      T[k] = Math.max(D[k], s / n);
+    } }
+    S = T;
+  }
+  function at(x, y) {                                     // the draped front at (x, y), from the valid cells round it
+    const fx = (x - X0) / C - 0.5, fy = (y - Y0) / C - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, w = fy - iy;
+    let s = 0, n = 0;
+    [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]].forEach(function (q) {
+      const x2 = ix + q[0], y2 = iy + q[1];
+      if (x2 < 0 || y2 < 0 || x2 >= NX || y2 >= NY) { return; }
+      const z = S[y2 * NX + x2]; if (z > -1e8) { s += z * q[2]; n += q[2]; }
+    });
+    return n > 0 ? s / n : null;
+  }
+  const mid = function (iy) { let m = -1e9; for (let ix = 20; ix <= 23; ix++) { m = Math.max(m, D[iy * NX + ix]); } return m; };   // |x| under 1 cm
+  // the chin: going down from the eyes, where the middle of the face falls 3 cm behind its front (that is the neck)
+  const iyT = Math.min(NY - 1, Math.floor((yEye - Y0) / C));
+  let zN = -1e9;
+  for (let iy = iyT; iy >= 0; iy--) { zN = Math.max(zN, mid(iy)); }
+  let iyB = 0;
+  for (let iy = iyT; iy >= 0; iy--) { if (mid(iy) < zN - 0.03) { iyB = iy + 1; break; } }
+  const yTop = yEye - 0.004, yBot = Y0 + iyB * C - 0.002;
+  if (zN < -1e8 || yTop - yBot < 0.04) { return false; }
+  // how wide it is: out to where the cheeks are 3 cm behind the middle of the face
+  function half(y) {
+    const iy = clamp(Math.floor((y - Y0) / C), 0, NY - 1), zc = mid(iy);
+    let r = 0;
+    for (let n = 0; n < 22; n++) {
+      const a = D[iy * NX + 22 + n], b = D[iy * NX + 21 - n];
+      if (a < zc - 0.03 || b < zc - 0.03) { break; }
+      r = (n + 1) * C;
+    }
+    return r;
+  }
+  const NR = 12, NC = 16, OFF = 0.005, hw = [];
+  for (let j = 0; j <= NR; j++) { hw.push(Math.max(0.012, 0.95 * half(yTop + (yBot - yTop) * j / NR))); }
+  const hs = hw.map(function (h, j) { return (hw[Math.max(0, j - 1)] + 2 * h + hw[Math.min(NR, j + 1)]) / 4; });
+  const pos = [], idx = [];
+  for (let j = 0; j <= NR; j++) {
+    const y = yTop + (yBot - yTop) * j / NR;
+    for (let i = 0; i <= NC; i++) {
+      const x = hs[j] * (2 * i / NC - 1), z = at(x, y);
+      pos.push(x, y, (z == null ? zN - 0.03 : z) + OFF);
+    }
+  }
+  for (let j = 0; j < NR; j++) { for (let i = 0; i < NC; i++) {
+    const p = j * (NC + 1) + i, q = p + 1, r = p + NC + 1, s = r + 1;
+    idx.push(p, r, q, q, r, s);
+  } }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  add(g, geo, M(0x14161d), 0, 0, 0);
+  // two violet slits over the mouth
+  const ys = yTop + (yBot - yTop) * 0.4, js = Math.round(0.4 * NR);
+  [-1, 1].forEach(function (s) {
+    const x = s * 0.4 * hs[js], z = at(x, ys);
+    box(g, 0.022, 0.004, 0.006, G(0x8a6cff, 2), x, ys, (z == null ? zN : z) + OFF + 0.001).rotation.z = s * 0.35;
+  });
+  g.userData.hr = { yEye: +yEye.toFixed(4), eye: +e.y.toFixed(4), yTop: +yTop.toFixed(4), yBot: +yBot.toFixed(4), zN: +zN.toFixed(4), hw: hs.map(function (h) { return +h.toFixed(3); }) };
+  return true;
+}
 // clothing items: on the anime model each one is a skinned mesh on his own skeleton (js/garments.js), never a rigid shape
-const CLOTH = { hood: 1, helm: 1, shirt: 1, plate: 1, coat: 1, wraps: 1, gaunt: 1, cargo: 1, greaves: 1, runners: 1, boots: 1, cloak: 1 };
+const CLOTH = { hood: 1, helm: 1, shirt: 1, plate: 1, coat: 1, wraps: 1, gaunt: 1, cargo: 1, greaves: 1, runners: 1, boots: 1, cloak: 1,
+  // the shop's clothing (job 113)
+  vest: 1, track: 1, hightops: 1, sjacket: 1, lgloves: 1, trail: 1, tboots: 1, bracers: 1, gcape: 1, sleggings: 1, sboots: 1, ecuirass: 1, efists: 1,
+  egreaves: 1, eboots: 1, ecape: 1, mmail: 1, mhands: 1, mlegs: 1, mboots: 1, mmantle: 1, windrun: 1, stormbr: 1, wraith: 1, dragon: 1 };
 let GAR = null;          // the garment builders for the loaded model, from makeGarments()
 function wearSlot(slot, id) {
   (parts[slot] || []).forEach(function (g) { if (g.parent) { g.parent.remove(g); } });
@@ -610,6 +1146,8 @@ function wearSlot(slot, id) {
   B.hair.visible = !covered;
   hairMeshes.forEach(function (m) { m.visible = !covered; });
   clothShow();
+  // a pack, quiver or sheaths sits just behind what he wears on his chest, head and neck: put it on again when that changes
+  if (vrm && (slot === 'chest' || slot === 'head' || slot === 'neck') && BACKFIT[worn.back]) { wearSlot('back', worn.back); }
 }
 // the model's own clothes are the starter items. Without them the hunter is bare, so new gear never sits over them
 const STARTER = { chest: 'shirt', legs: 'cargo', feet: 'runners' };
@@ -968,6 +1506,7 @@ function animate(dt, t) {
     if (idleT > 2.5) { rotY += (-0.3 - rotY) * Math.min(1, dt * 1.2); }
   }
   hero.rotation.y = rotY;
+  petPlace(t);
   if (vrm) { animVRM(dt, t, br, pose); }
 }
 
@@ -1019,6 +1558,10 @@ function loop(now) {
 // ---------- the fit check: tools/fitcheck.cjs and fit.html drive it through Hero.fitCheck ----------
 // Masks are rendered with flat colours into a render target and counted here, so the tool only gets numbers.
 const FIT = { rt: null, w: 0, h: 0, buf: null, cam: new THREE.PerspectiveCamera(28, 1, 0.05, 20), cov: new Map(), idOf: {}, ids: [], flip: new Map(), stamp: '', eqKey: '' };
+FIT.cam.layers.enable(PET_LAYER);
+// the Inventory's own camera (cam) at another picture size, to check that a pet stays in its frame
+const INV = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+function invCam(w, h) { INV.copy(cam); INV.aspect = w / h; INV.updateProjectionMatrix(); return INV; }
 function fitRT(w, h, linear) {
   if (!FIT.rt || FIT.w !== w || FIT.h !== h) {
     if (FIT.rt) { FIT.rt.dispose(); }
@@ -1039,6 +1582,7 @@ function fitPose(t, pose, angle) {
   }
   else { animate(0, t); hero.rotation.y = angle; }
   Object.keys(FX).forEach(function (k) { if (FX[k] && FX[k].userData && FX[k].userData.y0 != null) { FX[k].position.y = FX[k].userData.y0; } });
+  petPlace(t);
   scene.updateMatrixWorld(true);
   _bm.clear();
 }
@@ -1063,11 +1607,11 @@ function readRT(w, h) {
   R1.readRenderTargetPixels(FIT.rt, 0, 0, w, h, FIT.buf);
   return FIT.buf;
 }
-// every mesh of the hunter that can be seen, with the item it belongs to ('' = his body, face, hair)
+// every mesh of the hunter that can be seen, with the item it belongs to ('' = his body, face, hair); his pet is not part of him
 function fitMeshes() {
   const list = [];
   hero.traverse(function (o) {
-    if (!o.isMesh || o.userData.ink) { return; }
+    if (!o.isMesh || o.userData.ink || o.userData.pet) { return; }
     let vis = true, p = o;
     while (p) { if (!p.visible) { vis = false; break; } if (p === hero) { break; } p = p.parent; }
     if (!vis) { return; }
@@ -1084,14 +1628,21 @@ function itemOfMesh(o) {
 }
 const MB = {};
 function basic(key, make) { if (!MB[key]) { MB[key] = make(); } return MB[key]; }
-function withMats(list, pick, fn) {
-  const saved = [], inks = [];
+function withMats(list, pick, fn, withPet) {
+  const saved = [], inks = [], pv = petG.visible;
   hero.traverse(function (o) { if (o.isMesh && o.userData.ink && o.visible) { inks.push(o); o.visible = false; } });
   list.forEach(function (o) { saved.push([o, o.material]); o.material = pick(o); });
+  petG.visible = !!withPet;                 // the item masks never see the pet
   try { return fn(); } finally {
     saved.forEach(function (s) { s[0].material = s[1]; });
     inks.forEach(function (o) { o.visible = true; });
+    petG.visible = pv;
   }
+}
+function petMeshes() {
+  const list = [];
+  petG.traverse(function (o) { if (o.isMesh && !o.userData.ink) { list.push(o); } });
+  return list;
 }
 // bind-space vertex positions (all VRoid skinned meshes share one bind space)
 function bindPos(o) {
@@ -1358,11 +1909,11 @@ function depthMat() {
     return m;
   });
 }
-function renderMask(w, h, pick) {
+function renderMask(w, h, pick, camX) {
   const rt = fitRT(w, h, true);
   const old = R1.getClearColor(new THREE.Color()), oa = R1.getClearAlpha();
   R1.setClearColor(0x000000, 0);
-  R1.setRenderTarget(rt); R1.clear(); R1.render(scene, FIT.cam); R1.setRenderTarget(null);
+  R1.setRenderTarget(rt); R1.clear(); R1.render(scene, camX || FIT.cam); R1.setRenderTarget(null);
   R1.setClearColor(old, oa);
   return readRT(w, h);
 }
@@ -1384,13 +1935,13 @@ const fitAPI = {
     if (st !== FIT.stamp) { FIT.stamp = st; FIT.flip.clear(); }
     fitPose(t, pose, angle);
   },
-  // a normal picture, as a data URL
-  shot: function (w, h) {
+  // a normal picture, as a data URL (inv: through the Inventory's own camera)
+  shot: function (w, h, inv) {
     fitFrame(w, h);
     const rt = fitRT(w, h, false);
     const old = R1.getClearColor(new THREE.Color()), oa = R1.getClearAlpha();
     R1.setClearColor(0x0a1020, 1);
-    R1.setRenderTarget(rt); R1.clear(); R1.render(scene, FIT.cam); R1.setRenderTarget(null);
+    R1.setRenderTarget(rt); R1.clear(); R1.render(scene, inv ? invCam(w, h) : FIT.cam); R1.setRenderTarget(null);
     R1.setClearColor(old, oa);
     const buf = readRT(w, h);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1399,6 +1950,45 @@ const fitAPI = {
     g.putImageData(img, 0, 0);
     return c.toDataURL('image/png');
   },
+  // the pet by the hunter (fit check only: no FIT_PASS filter here); null for none
+  pet: function (id) { petSet(id || null); return petId; },
+  // self-test of the pet check: put the pet at this place (m, in the hunter's space); the next pose() puts it back
+  petMove: function (x, y, z) { if (petId) { petG.position.set(x, y, z); scene.updateMatrixWorld(true); } },
+  // how many meshes of item id he has on now (0: there is no builder for it on this model yet)
+  built: function (id) { return fitMeshes().filter(function (o) { return itemOfMesh(o) === id; }).length; },
+  // the pet in this pose: its pixels alone (and their box, 0..1 from the top left), how many are seen with the hunter in
+  // front of it, how many lie within mm of the hunter or his gear at the same pixel (they touch or cut into each other),
+  // and how many the Status headshot camera's layers would draw (it must be none). inv: through the Inventory's camera
+  petView: function (w, h, mm, inv) {
+    fitFrame(w, h);
+    const C = inv ? invCam(w, h) : FIT.cam, pm = petMeshes();
+    if (!pm.length) { return { px: 0, seen: 0, touch: 0, head: 0, box: null }; }
+    const all = pm.concat(fitMeshes());
+    const none = basic('none', function () { return new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); });
+    const dec = function (b, i) { return Math.round(((b[i * 4] * 256 + b[i * 4 + 1]) / 65535) * 3000) - 1500; };
+    const petOnly = function (o) { return o.userData.pet ? depthMat() : none; };
+    const pb = withMats(all, petOnly, function () { return renderMask(w, h, null, C); }, true);
+    const pd = new Int16Array(w * h), on = new Uint8Array(w * h);
+    let px = 0, x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let i = 0; i < w * h; i++) {
+      if (pb[i * 4 + 3] < 128) { continue; }
+      on[i] = 1; px++; pd[i] = dec(pb, i);
+      const x = i % w, y = h - 1 - Math.floor(i / w);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const hb = withMats(all, function (o) { return o.userData.pet ? none : depthMat(); }, function () { return renderMask(w, h, null, C); }, true);
+    let touch = 0, behind = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (!on[i] || hb[i * 4 + 3] < 128) { continue; }
+      const d = dec(hb, i);
+      if (Math.abs(d - pd[i]) < mm) { touch++; } else if (d < pd[i]) { behind++; }
+    }
+    const hc = C.clone(); hc.layers.mask = camH.layers.mask;
+    const qb = withMats(all, petOnly, function () { return renderMask(w, h, null, hc); }, true);
+    let head = 0;
+    for (let i = 0; i < w * h; i++) { if (qb[i * 4 + 3] >= 128) { head++; } }
+    return { px: px, seen: px - behind - touch, touch: touch, head: head, box: px ? [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h] : null };
+  },
   // id render: how many pixels each worn item shows, and for item focus also which items cover its pixels
   ids: function (w, h) {
     fitFrame(w, h);
@@ -1406,7 +1996,7 @@ const fitAPI = {
     const buf = withMats(list, function (o) {
       const it = itemOfMesh(o);
       const k = it ? idColor(it) : 0;
-      return basic('id' + k, function () { const m = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }); m.color.setRGB(k * 8 / 255, it ? 1 : 0, it ? 0 : 1, THREE.LinearSRGBColorSpace); return m; });
+      return basic('id' + k, function () { const m = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }); m.color.setRGB(k * 2 / 255, it ? 1 : 0, it ? 0 : 1, THREE.LinearSRGBColorSpace); return m; });
     }, function () { return renderMask(w, h); });
     // per pixel id: 0 = nothing, -1 = body, k = item k
     const px = new Int16Array(w * h), count = {};
@@ -1414,7 +2004,8 @@ const fitAPI = {
       const r = buf[i * 4], gg = buf[i * 4 + 1], b = buf[i * 4 + 2], a = buf[i * 4 + 3];
       if (a < 128) { continue; }
       if (b > 128 && gg < 128) { px[i] = -1; continue; }
-      if (gg > 128) { const k = Math.round(r / 8); px[i] = k; const id = FIT.ids[k - 1]; if (id) { count[id] = (count[id] || 0) + 1; } }
+      // the item's number k is in red as 2k (room for 127 items; it was 8k, which ran over at 32)
+      if (gg > 128) { const k = Math.round(r / 2); px[i] = k; const id = FIT.ids[k - 1]; if (id) { count[id] = (count[id] || 0) + 1; } }
     }
     // and how far from the camera each pixel is (mm), so a piece seen in front of another from afar is told
     // apart from two layers fighting for the same place
@@ -1578,6 +2169,9 @@ window.Hero = {
     });
     if (look !== curLook) { hairStyle(look); curLook = look; }
   },
+  // one pet by the hunter (an id from the shop's PETS), or none (null). Like an item, a pet is only shown once it has
+  // passed the fit check (js/fit-pass.js lists it); it is never in the Status headshot
+  pet: function (id) { petSet(id && window.FIT_PASS && window.FIT_PASS[id] ? id : null); },
   fitCheck: fitAPI,
   flash: function (slot) {
     fx = 0; fxSlot = slot;

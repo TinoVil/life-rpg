@@ -1,10 +1,10 @@
 /* Life RPG service worker: the app works offline, and reminders (web push) arrive on the lock screen.
    Change VERSION with every release so phones take the new files. */
-var VERSION = 'lrpg-v1-004';
+var VERSION = 'lrpg-v1-005';
 var FILES = [
   './', 'index.html', 'fit.html', 'manifest.webmanifest',
   'css/look.css', 'css/app.css',
-  'js/config.js', 'js/fit-pass.js', 'js/plan-example.js', 'js/rules.js', 'js/store.js', 'js/ui.js', 'js/hunter.js', 'js/garments.js',
+  'js/config.js', 'js/fit-pass.js', 'js/plan-example.js', 'js/items.js', 'js/rules.js', 'js/store.js', 'js/ui.js', 'js/hunter.js', 'js/garments.js',
   'vendor/three/three.module.js', 'vendor/three/addons/loaders/GLTFLoader.js', 'vendor/three/addons/utils/BufferGeometryUtils.js',
   'vendor/three-vrm/three-vrm.module.js',
   'assets/hunter.vrm',

@@ -121,3 +121,12 @@ input,textarea,select{font-size:16px}
 .hb-addstep{margin-top:10px;padding:10px}
 .hb-list{margin:0;padding-left:18px}
 .hb-list li{margin:1px 0 3px}
+
+/* the shop (job 113, 23 Dec), app feel: touch areas of 44 px, no text under 11 px, a pressed state (the drawing stays the mockup's) */
+.sh-rk,.sh-link{position:relative}
+.sh-rk::after,.sh-link::after{content:"";position:absolute}
+.sh-rk::after{inset:-2px 0}
+.sh-link::after{inset:-12px -4px}
+.sh-pet small,.sh-try small{font-size:11px}
+.sh-rk:active,.sh-row:active,.sh-pet:active{background:rgba(var(--sys-rgb),.25)}
+.sh-link:active{opacity:.6}

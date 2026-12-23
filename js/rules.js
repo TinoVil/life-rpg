@@ -134,7 +134,7 @@
     S.lines = S.lines || {}; S.lines[L.id] = S.lines[L.id] || {}; S.lines[L.id].done = S.lines[L.id].done || {};
     S.lines[L.id].done[s.id] = day;
     var after = lineState(L, S, day);
-    if (after.complete) { S.chests = S.chests || []; S.chests.push({ tier: rankOf(S.level, plan) + '-Rank', from: 'the quest line ' + (L.hidden ? L.cover : L.name) }); }
+    if (after.complete) { S.chests = S.chests || []; S.chests.push(newChest('rank', rankOf(S.level, plan), 'the quest line ' + (L.hidden ? L.cover : L.name))); }
     return { line: L, step: s, index: r.cur, exp: s.exp || 15, gold: s.gold == null ? 5 : s.gold, stat: s.stat || L.stat || null, complete: after.complete };
   }
   var DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -192,6 +192,7 @@
   /* the plan changed (a new version came in): today's quests again, keeping what was already done today */
   function refresh(plan, S, day) {
     S.facts = S.facts || {}; S.lines = S.lines || {}; S.last = S.last || {};
+    upgrade(S);
     S.start = startQuests(plan, S);
     var old = {}; (S.quests || []).forEach(function (q) { old[q.id] = q; });
     S.quests = todayQuests(plan, S, day).map(function (q) {
@@ -233,15 +234,20 @@
     // the day S is about
     var kept = !!S.minKept || dayKept(S);
     logDay(S, day, { min: kept, full: !!S.claimed });
+    // Early Riser: a day with morning quests that were not all done ends the run (a day without morning quests does not)
+    if ((S.quests || []).some(function (q) { return q.slot === 'am'; }) && !(S.log[day] && S.log[day].am)) { S.amRun = 0; }
     // the day each quest was last done, for quests that come back "every" N days
     S.last = S.last || {};
     (S.quests || []).forEach(function (q) { if (q.done && q.def) { S.last[q.def] = day; } });
-    if (S.penalty && !S.penDone) { ev.penaltyFailed = true; S.streak = 0; ev.streakLost = true; }
+    if (S.penalty && !S.penDone) { ev.penaltyFailed = true; S.streak = 0; ev.streakLost = true; S.hardSafe = 0; }
     S.penalty = false; S.penDone = false; S.penFor = null; S.penLate = false; S.pen = null;
     if (!kept) { ev.missed++; }
     // days the app was not opened at all count as missed
     var gap = daysBetween(day, today) - 1;
     for (var i = 1; i <= gap; i++) { logDay(S, addDays(day, i), { min: false, full: false }); ev.missed++; }
+    if (gap > 0) { S.amRun = 0; }
+    // a missed day ends the Hard Mode days in a row (the Hard Mode chest)
+    if (ev.missed > 0) { S.hardRun = 0; }
     if (ev.missed > 0) {
       if (S.hard) { S.penalty = true; S.penDone = false; S.penFor = today; ev.penalty = true; if (gap > 0) { S.streak = 0; ev.streakLost = true; } }
       else { if (S.streak > 0) { ev.streakLost = true; } S.streak = 0; }
@@ -267,7 +273,7 @@
     if (!S.penalty || S.penDone || S.penLate) { return false; }
     if (dayKey(now) !== S.penFor) { return false; }
     if (timeKey(now) < PEN_BY) { return false; }
-    S.penLate = true; S.streak = 0;
+    S.penLate = true; S.streak = 0; S.hardSafe = 0;
     return true;
   }
   function penaltyQuest(plan) {
@@ -275,15 +281,22 @@
     return { name: p.name || 'Penalty quest', goals: (p.goals || []).map(function (g) { return { name: g.name, done: false }; }), by: PEN_BY };
   }
 
-  /* the minimum quest is cleared: today counts for the streak */
-  function keepMin(S) {
+  /* the minimum quest is cleared: today counts for the streak. Streak days 7, 14, 30 and 66 give a streak chest; in Hard Mode
+     every 14th day in a row gives a Hard Mode chest (a missed day starts the count again, so does a day with Hard Mode off) */
+  function keepMin(S, plan) {
     if (S.minKept) { return null; }
     if (!dayKept(S)) { return null; }
     S.minKept = true; S.streak = (S.streak || 0) + 1;
     if (S.streak > (S.best || 0)) { S.best = S.streak; }
     logDay(S, S.day, { min: true });
-    var mile = MILES.indexOf(S.streak) >= 0;
-    return { streak: S.streak, mile: mile };
+    var mile = MILES.indexOf(S.streak) >= 0, hard = false, rank = rankOf(S.level || 1, plan);
+    S.chests = S.chests || [];
+    if (mile) { S.chests.push(newChest('streak', rank, 'the ' + S.streak + '-day streak', { day: S.streak })); }
+    if (S.hard) {
+      S.hardRun = (S.hardRun || 0) + 1; S.hardSafe = (S.hardSafe || 0) + 1;
+      if (S.hardRun % HARD_EVERY === 0) { hard = true; S.chests.push(newChest('hard', rank, S.hardRun + ' Hard Mode days in a row')); }
+    } else { S.hardRun = 0; S.hardSafe = 0; }
+    return { streak: S.streak, mile: mile, hard: hard };
   }
 
   /* EXP: level-ups give 3 points and a chest of the new rank */
@@ -298,7 +311,7 @@
     }
     while (S.exp >= need(S.level, plan)) {
       S.exp -= need(S.level, plan); S.level += 1; S.points += 3;
-      S.chests.push({ tier: rankOf(S.level, plan) + '-Rank', from: 'Level ' + S.level });
+      S.chests.push(newChest('rank', rankOf(S.level, plan), 'Level ' + S.level));
     }
     return { from: oldL, to: S.level, oldRank: oldR, rank: rankOf(S.level, plan), statUp: statUp };
   }
@@ -320,6 +333,235 @@
     return { gold: gold, item: item };
   }
 
+  /* ---------- the shop and loot (job 113, 23 Dec; "Life RPG - Shop and loot.md"). cat = the catalogue (js/items.js),
+     pass = window.FIT_PASS (null: no fit check yet). An item or pet that did not pass the fit check is never sold or dropped. ---------- */
+  var START_GEAR = ['shirt', 'cargo', 'runners', 'dagger'];     // owned from the start, never sold
+  var STREAK_PET = { 7: 'bat', 30: 'fox', 66: 'phoenix' };       // a streak chest on that day brings it, the first time
+  var HARD_PET = 'hawk', HARD_EVERY = 14;                        // a Hard Mode chest every 14 Hard Mode days in a row
+  function okFit(pass, id) { return STARTERS.indexOf(id) >= 0 || !pass || !!pass[id]; }
+  function canRank(S, r, plan) { return RANKS.indexOf(r) <= RANKS.indexOf(rankOf(S.level || 1, plan)); }
+  function owns(S, id) { return (S.bag || []).indexOf(id) >= 0; }
+  function upTo(rank) { return RANKS.slice(0, RANKS.indexOf(rank) + 1); }
+  function pick(list, rnd) { return list.length ? list[Math.floor(rnd() * list.length)] : null; }
+  function crateOf(cat, id) { var cs = (cat && cat.CRATES) || []; for (var i = 0; i < cs.length; i++) { if (cs[i].id === id) { return cs[i]; } } return null; }
+  /* a new chest. kind: rank (level-up, finished quest line), start, streak (day: the streak day), hard, or a Shop chest
+     (crate, cache, vault). tier: the chest's rank ('C-Rank'), which sets its gold and the ranks it can drop */
+  function newChest(kind, rank, from, extra) {
+    var c = { kind: kind, tier: rank + '-Rank', from: from };
+    for (var k in extra || {}) { c[k] = extra[k]; }
+    return c;
+  }
+  /* what a chest can drop: not starter gear, not owned, passed the fit check, not already waiting in another chest, of these
+     ranks. twice: a chest-only item counts double in the draw (earned chests; the Shop chests draw evenly) */
+  function lootPool(S, cat, ranks, pass, twice, except) {
+    var out = [], wait = {};
+    (S.chests || []).forEach(function (c) { if (c !== except && c.item) { wait[c.item] = true; } });
+    for (var id in cat.ITEMS) {
+      var it = cat.ITEMS[id];
+      if (it.src === 'start' || STARTERS.indexOf(id) >= 0 || ranks.indexOf(it.r) < 0) { continue; }
+      if (owns(S, id) || wait[id] || !okFit(pass, id)) { continue; }
+      out.push(id);
+      if (twice && it.src === 'chest') { out.push(id); }
+    }
+    return out;
+  }
+  /* a pet a chest can bring: not owned, passed the fit check, not already waiting in another chest */
+  function petFree(S, cat, id, pass, except) {
+    if (!cat.PETS[id] || (S.pets || []).indexOf(id) >= 0 || (pass && !pass[id])) { return false; }
+    return !(S.chests || []).some(function (c) { return c !== except && c.pet === id; });
+  }
+  function rankGold(rank, rnd) { var base = GOLD_BASE[rank] || 50; return base + Math.floor(rnd() * base); }
+  /* what is inside a chest, decided once when it is first opened and kept (closing and opening again gives the same):
+     rank chest: gold base + up to the same again, an item 4 times in 10 · starting chest: 50 Gold, the Red Headband or the
+     Lucky Coin · streak chest: 1.5 x the gold, always an item, and on days 7, 30 and 66 its pet the first time · Hard Mode
+     chest: gold as a rank chest, the Thunder Hawk the first time, after that always an item · Shop chests: no gold, the item
+     drawn when it was bought */
+  function fillChest(plan, S, cat, c, pass, rnd) {
+    rnd = rnd || Math.random;
+    if (!c || c.gold != null) { return c; }
+    var kind = c.kind || 'rank', rank = String(c.tier || 'E').charAt(0), cr = crateOf(cat, kind);
+    if (RANKS.indexOf(rank) < 0) { rank = 'E'; }
+    if (cr) {
+      c.gold = 0; c.nogold = true;
+      if (!c.item) { c.item = pick(lootPool(S, cat, cr.ranks, pass, false, c), rnd); }
+      return c;
+    }
+    var gold = rankGold(rank, rnd);
+    if (kind === 'start') { gold = 50; }
+    if (kind === 'streak') { gold = Math.floor(gold * 1.5); }
+    c.gold = gold;
+    if (kind === 'streak' || kind === 'hard') {
+      var pet = kind === 'hard' ? HARD_PET : STREAK_PET[c.day];
+      if (!c.pet && pet && petFree(S, cat, pet, pass, c)) { c.pet = pet; }
+    }
+    if (c.item) { return c; }
+    var pool = lootPool(S, cat, upTo(rank), pass, true, c);
+    if (kind === 'start') {
+      var first = ['headband', 'coin'].filter(function (id) { return pool.indexOf(id) >= 0; });
+      c.item = pick(first.length ? first : pool, rnd);
+    } else if (kind === 'hard' && c.pet) {
+      c.item = null;
+    } else if (kind === 'streak' || kind === 'hard') {
+      c.item = pick(pool, rnd);
+    } else {
+      c.item = rnd() < 0.4 ? pick(pool, rnd) : null;
+    }
+    return c;
+  }
+  /* a chest is collected: its gold, item and pet are his (never a double; a first pet follows him at once) */
+  function collectChest(S, i) {
+    var c = (S.chests || [])[i];
+    if (!c) { return null; }
+    S.chests.splice(i, 1);
+    var g = c.gold || 0;
+    S.gold = (S.gold || 0) + g;
+    S.bag = S.bag || [];
+    if (c.item && S.bag.indexOf(c.item) < 0) { S.bag.push(c.item); }
+    if (c.pet) { S.pets = S.pets || []; if (S.pets.indexOf(c.pet) < 0) { S.pets.push(c.pet); if (!S.pet) { S.pet = c.pet; } } }
+    S.opened = S.opened || [];
+    S.opened.unshift({ tier: c.tier, kind: c.kind || 'rank', gold: g, item: c.item || null, pet: c.pet || null });
+    S.opened = S.opened.slice(0, 20);
+    return c;
+  }
+  /* buying gear: only sold items (src shop) of his rank or lower, not owned, passed the fit check, with the gold. No selling back */
+  function buyWhy(plan, S, cat, id, pass) {
+    var it = cat.ITEMS[id];
+    if (!it || it.src !== 'shop') { return 'not sold'; }
+    if (owns(S, id)) { return 'owned'; }
+    if (!okFit(pass, id)) { return 'not ready'; }
+    if (!canRank(S, it.r, plan)) { return 'locked'; }
+    if ((S.gold || 0) < it.p) { return 'gold'; }
+    return null;
+  }
+  function buy(plan, S, cat, id, pass) {
+    var why = buyWhy(plan, S, cat, id, pass);
+    if (why) { return { ok: false, why: why }; }
+    S.gold -= cat.ITEMS[id].p; S.bag.push(id);
+    return { ok: true, price: cat.ITEMS[id].p };
+  }
+  /* pets: one follows him; a bought pet follows at once */
+  function petWhy(plan, S, cat, id, pass) {
+    var p = cat.PETS[id];
+    if (!p || !p.p) { return 'not sold'; }
+    if ((S.pets || []).indexOf(id) >= 0) { return 'owned'; }
+    if (pass && !pass[id]) { return 'not ready'; }
+    if (!canRank(S, p.r, plan)) { return 'locked'; }
+    if ((S.gold || 0) < p.p) { return 'gold'; }
+    return null;
+  }
+  function buyPet(plan, S, cat, id, pass) {
+    var why = petWhy(plan, S, cat, id, pass);
+    if (why) { return { ok: false, why: why }; }
+    S.gold -= cat.PETS[id].p; S.pets = S.pets || []; S.pets.push(id); S.pet = id;
+    return { ok: true, price: cat.PETS[id].p };
+  }
+  function setPet(S, id) { if (id && (S.pets || []).indexOf(id) < 0) { return false; } S.pet = id || null; return true; }
+  /* the stat bonus of what he wears, plus the pet that follows him (a pet that did not pass the fit check does not follow) */
+  function gearBonus(S, cat, stat, pass) {
+    var t = 0;
+    for (var s in S.equip || {}) { var it = S.equip[s] && cat.ITEMS[S.equip[s]]; if (it && it.b[stat]) { t += it.b[stat]; } }
+    var p = S.pet && cat.PETS[S.pet];
+    if (p && p.b[stat] && (!pass || pass[S.pet])) { t += p.b[stat]; }
+    return t;
+  }
+  /* titles: Newly Awakened at the Awakening; earned ones are kept for good; a set title is held while the full set is worn;
+     five are sold. A title is a name only, no stats */
+  function setFull(S, cat, rank) {
+    var n = 0;
+    for (var id in cat.ITEMS) { var it = cat.ITEMS[id]; if (it.r === rank && it.src === 'shop') { n++; if (!S.equip || S.equip[it.slot] !== id) { return false; } } }
+    return n > 0;
+  }
+  var EARNED = {
+    early: function (S) { return (S.amRun || 0) >= 7; },
+    persist: function (S) { return (S.level || 1) >= 10; },
+    keeper: function (S) { return (S.best || 0) >= 14; },
+    iron: function (S) { return (S.best || 0) >= 30; },
+    unbroken: function (S) { return (S.best || 0) >= 66; },
+    clean: function (S) { for (var k in S.clean || {}) { if (S.clean[k] >= 30) { return true; } } return false; },
+    clear: function (S) { return (S.fulls || 0) >= 20; },
+    hard: function (S) { return (S.hardSafe || 0) >= 14; }
+  };
+  function hasTitle(S, cat, id) {
+    var t = cat.TITLES[id];
+    if (!t) { return false; }
+    if ((S.titles || []).indexOf(id) >= 0 || (EARNED[id] && EARNED[id](S))) { return true; }
+    return !!t.set && setFull(S, cat, t.set);
+  }
+  /* titles earned since the last look: kept for good (a counter that starts again later does not take one away) */
+  function earnTitles(S, cat) {
+    var out = [];
+    S.titles = S.titles || ['new'];
+    for (var id in EARNED) { if (cat.TITLES[id] && S.titles.indexOf(id) < 0 && EARNED[id](S)) { S.titles.push(id); out.push(id); } }
+    return out;
+  }
+  function titleWhy(plan, S, cat, id) {
+    var t = cat.TITLES[id];
+    if (!t || !t.p) { return 'not sold'; }
+    if (hasTitle(S, cat, id)) { return 'owned'; }
+    if (!canRank(S, t.r, plan)) { return 'locked'; }
+    if ((S.gold || 0) < t.p) { return 'gold'; }
+    return null;
+  }
+  function buyTitle(plan, S, cat, id) {
+    var why = titleWhy(plan, S, cat, id);
+    if (why) { return { ok: false, why: why }; }
+    S.gold -= cat.TITLES[id].p; S.titles.push(id); S.title = id;
+    return { ok: true, price: cat.TITLES[id].p };
+  }
+  function useTitle(S, cat, id) { if (!hasTitle(S, cat, id)) { return false; } S.title = id; return true; }
+  /* the title in use: Newly Awakened when the chosen one is no longer held (a set title goes when the set comes off) */
+  function titleOf(S, cat) { if (!S.title || !hasTitle(S, cat, S.title)) { S.title = 'new'; } return S.title; }
+  /* the Shop chests: one item he does not own of their ranks, no gold, one of each a day, not sold when nothing is left */
+  function crateLeft(S, cat, id, pass) { var cr = crateOf(cat, id); return cr ? lootPool(S, cat, cr.ranks, pass, false, null) : []; }
+  function crateWhy(plan, S, cat, id, pass, today) {
+    var cr = crateOf(cat, id);
+    if (!cr) { return 'not sold'; }
+    if (!canRank(S, cr.need, plan)) { return 'locked'; }
+    if (!crateLeft(S, cat, id, pass).length) { return 'all found'; }
+    if (S.crates && S.crates[id] === today) { return 'tomorrow'; }
+    if ((S.gold || 0) < cr.p) { return 'gold'; }
+    return null;
+  }
+  function buyCrate(plan, S, cat, id, pass, today, rnd) {
+    var why = crateWhy(plan, S, cat, id, pass, today);
+    if (why) { return { ok: false, why: why }; }
+    var cr = crateOf(cat, id), item = pick(crateLeft(S, cat, id, pass), rnd || Math.random);
+    S.gold -= cr.p; S.crates = S.crates || {}; S.crates[id] = today;
+    S.chests = S.chests || [];
+    S.chests.push(newChest(id, cr.ranks[cr.ranks.length - 1], 'the Shop', { gold: 0, nogold: true, item: item }));
+    return { ok: true, price: cr.p, index: S.chests.length - 1, item: item };
+  }
+  /* the morning slot is cleared (every quest in slot 'am' done, at least one): counts once a day for Early Riser */
+  function morning(S) {
+    var am = (S.quests || []).filter(function (q) { return q.slot === 'am'; });
+    if (!am.length || !am.every(function (q) { return q.done; })) { return false; }
+    if (S.log && S.log[S.day] && S.log[S.day].am) { return false; }
+    logDay(S, S.day, { am: true }); S.amRun = (S.amRun || 0) + 1;
+    return true;
+  }
+  /* the Daily Quest fully cleared: +50 Gold, once a day, and one more full clear (Full Clear Machine at 20) */
+  function fullClear(S) {
+    if (S.claimed) { return false; }
+    S.claimed = true; S.gold = (S.gold || 0) + 50; S.fulls = (S.fulls || 0) + 1;
+    return true;
+  }
+  /* a save from before the shop: the Iron Dagger, the first title (One Who Persists from level 10, as it showed before),
+     no pets yet, no Shop chests bought, the full clears counted from the day log */
+  function upgrade(S) {
+    if (!S) { return S; }
+    S.bag = S.bag || [];
+    START_GEAR.forEach(function (id) { if (S.bag.indexOf(id) < 0) { S.bag.push(id); } });
+    S.titles = S.titles || [];
+    if (S.titles.indexOf('new') < 0) { S.titles.unshift('new'); }
+    if (!S.title) { S.title = (S.level || 1) >= 10 ? 'persist' : 'new'; }
+    S.pets = S.pets || [];
+    if (S.pet === undefined) { S.pet = null; }
+    S.crates = S.crates || {};
+    if (S.fulls == null) { S.fulls = 0; for (var d in S.log || {}) { if (S.log[d] && S.log[d].full) { S.fulls++; } } }
+    S.amRun = S.amRun || 0; S.hardRun = S.hardRun || 0; S.hardSafe = S.hardSafe || 0;
+    return S;
+  }
+
   /* a new hunter after the Awakening */
   function newHunter(plan, a, today) {
     var S = {
@@ -327,7 +569,10 @@
       level: 1, exp: 0, gold: 0, points: 0, pending: {},
       stats: { STR: { v: 10, xp: 0 }, VIT: { v: 10, xp: 0 }, AGI: { v: 10, xp: 0 }, INT: { v: 10, xp: 0 }, SEN: { v: 10, xp: 0 } },
       streak: 0, best: 0, hard: !!a.hard, penalty: false, penDone: false, claimed: false, minKept: false,
-      chests: [], opened: [], equip: Object.assign({}, EMPTY_EQ, { chest: 'shirt', legs: 'cargo', feet: 'runners' }), bag: STARTERS.slice(),
+      chests: [], opened: [], equip: Object.assign({}, EMPTY_EQ, { chest: 'shirt', legs: 'cargo', feet: 'runners', main: 'dagger' }), bag: START_GEAR.slice(),
+      // the shop (23 Dec): owned titles and the one in use, owned pets and the one that follows, Shop chests bought ({ id: day }),
+      // full clears, and the runs for Early Riser, the Hard Mode chest and Hard Mode Survivor
+      titles: ['new'], title: 'new', pets: [], pet: null, crates: {}, fulls: 0, amRun: 0, hardRun: 0, hardSafe: 0,
       health: { synced: false, at: null, steps: 0, sleep: 0, workout: 0, mindful: 0 },
       quests: [], start: [], routines: [], custom: [], clean: {}, log: {}, todos: [], tdN: 1, facts: {}, lines: {}, last: {},
       proof: { start: { steps: a.steps || null, sleep: a.sleep || null, push: null, social: a.social || null }, push: null, days: {} },
@@ -351,5 +596,10 @@
     makeQuest: makeQuest, todayQuests: todayQuests, todayRoutines: todayRoutines, startQuests: startQuests, refresh: refresh,
     minState: minState, dayKept: dayKept, logDay: logDay, rollover: rollover, todoState: todoState, penaltyLate: penaltyLate, penaltyQuest: penaltyQuest,
     keepMin: keepMin, gain: gain, rollChest: rollChest, newHunter: newHunter, avg7: avg7,
-    dateOf: dateOf, doneDayOf: doneDayOf, linesOf: linesOf, lineById: lineById, lineState: lineState, lineNext: lineNext, stepOpens: stepOpens, doStep: doStep };
+    dateOf: dateOf, doneDayOf: doneDayOf, linesOf: linesOf, lineById: lineById, lineState: lineState, lineNext: lineNext, stepOpens: stepOpens, doStep: doStep,
+    START_GEAR: START_GEAR, STREAK_PET: STREAK_PET, HARD_PET: HARD_PET, HARD_EVERY: HARD_EVERY, GOLD_BASE: GOLD_BASE,
+    okFit: okFit, canRank: canRank, newChest: newChest, lootPool: lootPool, fillChest: fillChest, collectChest: collectChest,
+    buyWhy: buyWhy, buy: buy, petWhy: petWhy, buyPet: buyPet, setPet: setPet, gearBonus: gearBonus,
+    setFull: setFull, hasTitle: hasTitle, earnTitles: earnTitles, titleWhy: titleWhy, buyTitle: buyTitle, useTitle: useTitle, titleOf: titleOf,
+    crateLeft: crateLeft, crateWhy: crateWhy, buyCrate: buyCrate, morning: morning, fullClear: fullClear, upgrade: upgrade };
 }));

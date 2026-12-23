@@ -360,6 +360,194 @@ function checkPlay(plan, label) {
 }
 checkPlay(EX, 'example plan');
 
+// ---- the shop and loot (job 113, 23 Dec; "Life RPG - Shop and loot.md")
+const CAT = require(path.join(__dirname, '..', 'js', 'items.js'));
+const ALL = {}; Object.keys(CAT.ITEMS).concat(Object.keys(CAT.PETS)).forEach(id => { ALL[id] = true; });   // as if every item and pet passed the fit check
+const rs = (...v) => () => (v.length ? v.shift() : 0);   // a fixed row of "random" numbers
+const shopIds = r => Object.keys(CAT.ITEMS).filter(id => CAT.ITEMS[id].r === r && CAT.ITEMS[id].src === 'shop');
+// the catalogue
+eq([Object.keys(CAT.ITEMS).length, Object.keys(CAT.PETS).length, Object.keys(CAT.TITLES).length], [74, 10, 19], 'catalogue: 74 items, 10 pets, 19 titles');
+R.RANKS.forEach(r => eq(shopIds(r).length, 10, 'ten shop items at ' + r));
+eq(Object.keys(CAT.ITEMS).filter(id => CAT.ITEMS[id].src === 'shop').reduce((t, id) => t + CAT.ITEMS[id].p, 0), 57650, 'the shop items cost 57,650 Gold together');
+eq(Object.keys(CAT.ITEMS).filter(id => CAT.ITEMS[id].src === 'chest').length, 10, 'ten chest-only items');
+eq(CAT.CRATES.map(c => c.id + ' ' + c.p + ' ' + c.ranks.join('') + ' from ' + c.need), ['crate 120 ED from E', 'cache 500 CB from C', 'vault 2200 AS from A'], 'the Shop chests, prices, ranks and lock');
+eq(CAT.ITEMS.helm.n, "Knight's Circlet", "the helm's new name");
+ok(R.START_GEAR.every(id => CAT.ITEMS[id] && CAT.ITEMS[id].src === 'start' && !CAT.ITEMS[id].p), 'the starter gear has no price');
+// a new hunter
+let H = R.newHunter(EX, { name: 'SHOP', goal: 'STR' }, T0);
+eq(H.bag, ['shirt', 'cargo', 'runners', 'dagger'], 'a new hunter owns the starter gear and the Iron Dagger');
+eq(H.equip.main, 'dagger', 'and holds the dagger');
+eq([H.title, H.titles, H.pets, H.pet, H.crates, H.fulls], ['new', ['new'], [], null, {}, 0], 'a new hunter: Newly Awakened, no pets, no Shop chests');
+// buying gear: his rank or lower, no doubles, no selling back
+H.gold = 100;
+eq(R.buyWhy(EX, H, CAT, 'dagger', ALL), 'not sold', 'starter gear is not sold');
+eq(R.buyWhy(EX, H, CAT, 'headband', ALL), 'not sold', 'a chest-only item is not sold');
+eq(R.buyWhy(EX, H, CAT, 'goggles', ALL), 'locked', 'a D item is locked for an E-Rank hunter');
+eq(R.buyWhy(EX, H, CAT, 'vest', { shirt: true }), 'not ready', 'an item that did not pass the fit check is not sold');
+let bu = R.buy(EX, H, CAT, 'vest', ALL);
+ok(bu.ok && bu.price === 80 && H.gold === 20 && H.bag.indexOf('vest') >= 0, 'bought: 80 Gold off, in the bag');
+eq(R.buy(EX, H, CAT, 'vest', ALL).why, 'owned', 'no doubles');
+eq(R.buy(EX, H, CAT, 'hood', ALL).why, 'gold', 'not enough gold');
+eq([H.gold, H.bag.length], [20, 5], 'a refused buy costs nothing and adds nothing');
+H.level = 10; H.gold = 1000;
+ok(R.buy(EX, H, CAT, 'goggles', ALL).ok, 'D-Rank: a D item can be bought');
+eq(R.buyWhy(EX, H, CAT, 'helm', ALL), 'locked', 'a C item is still locked at D');
+ok(typeof R.sell === 'undefined', 'no selling back');
+// the bonus: what he wears plus the pet
+const worn = (S, st) => Object.keys(S.equip).reduce((t, s) => t + ((S.equip[s] && CAT.ITEMS[S.equip[s]].b[st]) || 0), 0);
+H.equip.head = 'goggles'; H.equip.chest = 'vest';
+eq(R.gearBonus(H, CAT, 'STR', ALL), worn(H, 'STR'), 'the gear bonus: what he wears');
+H.pets = ['drake']; H.pet = 'drake';
+eq(R.gearBonus(H, CAT, 'STR', ALL), worn(H, 'STR') + 4, 'the pet adds to the gear bonus (Ember Drake STR +4)');
+eq(R.gearBonus(H, CAT, 'STR', { dagger: true }), worn(H, 'STR'), 'a pet that did not pass the fit check adds nothing');
+// pets
+let Pp = R.newHunter(EX, { name: 'PET', goal: 'STR' }, T0);
+Pp.gold = 5000;
+eq(R.petWhy(EX, Pp, CAT, 'bat', ALL), 'not sold', 'an earned pet is not sold');
+eq(R.petWhy(EX, Pp, CAT, 'wisp', ALL), 'locked', 'a D pet is locked at E');
+eq(R.petWhy(EX, Pp, CAT, 'slime', {}), 'not ready', 'a pet that did not pass the fit check is not sold');
+ok(R.buyPet(EX, Pp, CAT, 'slime', ALL).ok && Pp.gold === 4900 && Pp.pet === 'slime' && Pp.pets.length === 1, 'a bought pet follows him at once');
+eq(R.buyPet(EX, Pp, CAT, 'slime', ALL).why, 'owned', 'no double pets');
+ok(!R.setPet(Pp, 'owl') && Pp.pet === 'slime', 'only an owned pet can follow');
+ok(R.setPet(Pp, null) && Pp.pet === null && R.setPet(Pp, 'slime') && Pp.pet === 'slime', 'no pet, then the slime again');
+// rank chest: gold base + up to the same again, an item 4 times in 10; decided once
+let Ch = R.newHunter(EX, { name: 'CH', goal: 'STR' }, T0);
+let cx = R.newChest('rank', 'E', 'Level 2'); Ch.chests.push(cx);
+R.fillChest(EX, Ch, CAT, cx, ALL, rs(0.5, 0.39, 0));
+ok(cx.gold === 75 && cx.item === 'hood', 'rank chest: 75 Gold and an item at 39% (got ' + JSON.stringify(cx) + ')');
+const keptCx = JSON.stringify(cx); R.fillChest(EX, Ch, CAT, cx, ALL, rs(0.9, 0.1, 0.9));
+eq(JSON.stringify(cx), keptCx, 'opened again: the same inside');
+let cy = R.newChest('rank', 'E', 'Level 3'); R.fillChest(EX, Ch, CAT, cy, ALL, rs(0, 0.4));
+ok(cy.gold === 50 && cy.item === null, 'rank chest at 40% and over: gold only');
+let pool = R.lootPool(Ch, CAT, ['E'], ALL, true, null);
+eq(pool.filter(id => id === 'headband').length + ' ' + pool.filter(id => id === 'vest').length, '2 1', 'earned chests: a chest-only item counts double');
+ok(!pool.some(id => R.START_GEAR.indexOf(id) >= 0), 'starter gear never drops');
+ok(pool.indexOf('hood') < 0, 'an item already waiting in another chest is not drawn again');
+eq(R.lootPool(Ch, CAT, ['E'], { vest: true, wraps: true }, true, null), ['vest', 'wraps'], 'only fit-checked items drop');
+Ch.bag.push('vest'); eq(R.lootPool(Ch, CAT, ['E'], { vest: true, wraps: true }, true, null), ['wraps'], 'an owned item never drops');
+let got = 0, bad = 0;
+for (let i = 0; i < 300; i++) { const x = R.newChest('rank', 'C', 'test'); R.fillChest(EX, Ch, CAT, x, ALL); if (x.item) { got++; if ('EDC'.indexOf(CAT.ITEMS[x.item].r) < 0 || CAT.ITEMS[x.item].src === 'start' || Ch.bag.indexOf(x.item) >= 0) { bad++; } } }
+ok(bad === 0 && got > 60 && got < 190, 'a C chest drops C or lower, never starter or owned gear, about 4 times in 10 (' + got + ' of 300)');
+eq(Sx.chests[chests0].kind, 'rank', 'a finished quest line gives a rank chest');
+let Lv = R.newHunter(EX, { name: 'LV', goal: 'STR' }, T0); R.gain(EX, Lv, 75, null);
+eq(Lv.chests[0].kind + ' ' + Lv.chests[0].tier, 'rank E-Rank', 'a level-up gives a rank chest of his rank');
+// starting chest: 50 Gold, always the Red Headband or the Lucky Coin
+cx = R.newChest('start', 'E', 'the starting quests'); R.fillChest(EX, Ch, CAT, cx, ALL, rs(0.9, 0.99));
+ok(cx.gold === 50 && cx.item === 'coin', 'starting chest: 50 Gold and the Lucky Coin (got ' + JSON.stringify(cx) + ')');
+cx = R.newChest('start', 'E', 'the starting quests'); R.fillChest(EX, Ch, CAT, cx, ALL, rs(0.9, 0));
+eq(cx.item, 'headband', 'or the Red Headband');
+Ch.bag.push('headband', 'coin');
+cx = R.newChest('start', 'E', 'the starting quests'); R.fillChest(EX, Ch, CAT, cx, ALL, rs(0.9, 0));
+ok(cx.gold === 50 && !!cx.item && cx.item !== 'headband' && cx.item !== 'coin', 'both owned: another item, still always one');
+// streak chest: on days 7, 14, 30 and 66; 1.5 x the gold, always an item, a pet on days 7, 30 and 66 the first time
+let Ks = R.newHunter(EX, { name: 'ST', goal: 'STR' }, T0);
+Ks.streak = 6; Ks.quests.forEach(q => { if (q.min) { q.done = true; } });
+let km = R.keepMin(Ks, EX);
+ok(km.mile && Ks.chests.length === 1 && Ks.chests[0].kind === 'streak' && Ks.chests[0].day === 7, 'streak day 7: a streak chest');
+cx = Ks.chests[0]; R.fillChest(EX, Ks, CAT, cx, ALL, rs(0.5, 0));
+ok(cx.gold === 112 && cx.item === 'hood' && cx.pet === 'bat', 'streak chest: 1.5 x the gold (112), an item and the Dungeon Bat (got ' + JSON.stringify(cx) + ')');
+let g0 = Ks.gold; R.collectChest(Ks, 0);
+ok(Ks.gold === g0 + 112 && Ks.bag.indexOf('hood') >= 0 && Ks.pets.indexOf('bat') >= 0 && Ks.pet === 'bat' && Ks.chests.length === 0, 'collected: the gold, the item, and the bat follows him (his first pet)');
+eq(Ks.opened[0], { tier: 'E-Rank', kind: 'streak', gold: 112, item: 'hood', pet: 'bat' }, 'the opened chest is logged');
+cx = R.newChest('streak', 'E', 'again', { day: 7 }); R.fillChest(EX, Ks, CAT, cx, ALL, rs(0.5, 0));
+ok(!cx.pet && !!cx.item, 'the bat only the first time; an item always');
+[[14, null], [30, 'fox'], [66, 'phoenix']].forEach(([d, pet]) => { const x = R.newChest('streak', 'A', 't', { day: d }); R.fillChest(EX, Ks, CAT, x, ALL, rs(0, 0)); eq(x.pet || null, pet, 'streak day ' + d + ': ' + (pet || 'no pet')); });
+cx = R.newChest('streak', 'A', 't', { day: 30 }); R.fillChest(EX, Ks, CAT, cx, { cloak: true }, rs(0, 0));
+ok(!cx.pet && cx.item === 'cloak', 'a pet that did not pass the fit check does not come');
+Ks.pets.push('fox'); Ks.pet = 'bat'; Ks.chests = [];
+Ks.chests.push(R.newChest('streak', 'C', 't', { day: 30, pet: 'fox' }));
+R.collectChest(Ks, 0); eq([Ks.pets.filter(p => p === 'fox').length, Ks.pet], [1, 'bat'], 'never a double pet; a later pet does not push the one that follows him away');
+// Hard Mode chest: every 14 kept Hard Mode days in a row; the Thunder Hawk the first time, after that always an item
+let Hm = R.newHunter(EX, { name: 'HM', goal: 'STR', hard: true }, T0);
+for (let i = 0; i < 14; i++) { if (i > 0) { R.rollover(EX, Hm, R.addDays(T0, i)); } Hm.quests.forEach(q => { if (q.min) { q.done = true; } }); R.keepMin(Hm, EX); }
+const hcs = Hm.chests.filter(c => c.kind === 'hard');
+ok(Hm.hardRun === 14 && Hm.hardSafe === 14 && hcs.length === 1 && Hm.chests.filter(c => c.kind === 'streak').length === 2, '14 Hard Mode days in a row: a Hard Mode chest (and streak chests on days 7 and 14)');
+cx = hcs[0]; R.fillChest(EX, Hm, CAT, cx, ALL, rs(0.5));
+ok(cx.gold === 75 && cx.pet === 'hawk' && !cx.item, 'Hard Mode chest: gold as a rank chest and the Thunder Hawk (got ' + JSON.stringify(cx) + ')');
+R.collectChest(Hm, Hm.chests.indexOf(cx));
+cx = R.newChest('hard', 'E', 'again'); R.fillChest(EX, Hm, CAT, cx, ALL, rs(0.5, 0));
+ok(!cx.pet && !!cx.item, 'the next Hard Mode chest: always an item');
+ok(R.earnTitles(Hm, CAT).indexOf('hard') >= 0, '14 Hard Mode days without a failed penalty: Hard Mode Survivor');
+R.rollover(EX, Hm, R.addDays(T0, 15));   // day 14 not kept: a penalty, the days in a row start again
+ok(Hm.penalty && Hm.hardRun === 0 && Hm.hardSafe === 14, 'a missed day ends the Hard Mode days in a row (the penalty is still open)');
+R.rollover(EX, Hm, R.addDays(T0, 16));   // the penalty never done
+ok(Hm.hardSafe === 0 && R.hasTitle(Hm, CAT, 'hard'), 'a failed penalty starts the survivor count again; the title is kept');
+Hm.hard = false; Hm.hardRun = 5; Hm.quests.forEach(q => { if (q.min) { q.done = true; } }); R.keepMin(Hm, EX);
+eq([Hm.hardRun, Hm.hardSafe], [0, 0], 'a day with Hard Mode off starts both counts again');
+// the Shop chests: no gold, one item not owned of their ranks, one of each a day, not sold when nothing is left
+let Cr = R.newHunter(EX, { name: 'CR', goal: 'STR' }, T0);
+eq(R.crateWhy(EX, Cr, CAT, 'crate', ALL, T0), 'gold', 'Supply Crate: not without 120 Gold');
+Cr.gold = 10000;
+eq([R.crateWhy(EX, Cr, CAT, 'cache', ALL, T0), R.crateWhy(EX, Cr, CAT, 'vault', ALL, T0), R.crateWhy(EX, Cr, CAT, 'nope', ALL, T0)], ['locked', 'locked', 'not sold'], "Hunter's Cache from C-Rank, Monarch's Vault from A-Rank");
+let bc = R.buyCrate(EX, Cr, CAT, 'crate', ALL, T0, rs(0));
+cx = Cr.chests[bc.index];
+ok(bc.ok && bc.price === 120 && Cr.gold === 9880 && Cr.crates.crate === T0, 'Supply Crate bought: 120 Gold, today');
+ok(cx.kind === 'crate' && cx.gold === 0 && cx.nogold && cx.item === bc.item && 'ED'.indexOf(CAT.ITEMS[cx.item].r) >= 0 && Cr.bag.indexOf(cx.item) < 0, 'its item: E or D, not owned, no gold');
+eq(R.crateWhy(EX, Cr, CAT, 'crate', ALL, T0), 'tomorrow', 'one Supply Crate a day');
+eq(R.crateWhy(EX, Cr, CAT, 'crate', ALL, R.addDays(T0, 1)), null, 'the next day: again');
+const cxItem = cx.item; R.fillChest(EX, Cr, CAT, cx, ALL);
+eq(cx.item, cxItem, 'opening it keeps the item drawn when it was bought');
+R.collectChest(Cr, bc.index); ok(Cr.bag.indexOf(cxItem) >= 0 && Cr.gold === 9880, 'collected: the item, no gold');
+const left = R.crateLeft(Cr, CAT, 'crate', ALL);
+ok(left.filter(id => id === 'windrun').length === 1 && left.filter(id => id === 'headband').length === 1, 'chest-only items are in the Supply Crate, drawn evenly');
+Object.keys(CAT.ITEMS).forEach(id => { if ('ED'.indexOf(CAT.ITEMS[id].r) >= 0 && Cr.bag.indexOf(id) < 0 && CAT.ITEMS[id].src !== 'start') { Cr.bag.push(id); } });
+eq(R.crateWhy(EX, Cr, CAT, 'crate', ALL, R.addDays(T0, 2)), 'all found', 'not sold when nothing is left to find');
+eq(R.crateWhy(EX, R.newHunter(EX, { name: 'Z', goal: 'STR' }, T0), CAT, 'crate', { shirt: true }, T0), 'all found', 'nothing passed the fit check: not sold');
+Cr.level = 20; bc = R.buyCrate(EX, Cr, CAT, 'cache', ALL, T0);
+ok(bc.ok && Cr.gold === 9380 && 'CB'.indexOf(CAT.ITEMS[bc.item].r) >= 0, "C-Rank: a Hunter's Cache for 500 holds a C or B item");
+Cr.level = 50; bc = R.buyCrate(EX, Cr, CAT, 'vault', ALL, T0);
+ok(bc.ok && Cr.gold === 7180 && 'AS'.indexOf(CAT.ITEMS[bc.item].r) >= 0, "A-Rank: a Monarch's Vault for 2,200 holds an A or S item");
+ok(R.buyCrate(EX, Cr, CAT, 'cache', ALL, T0).why === 'tomorrow' && Cr.gold === 7180, 'one of each a day; a refused one costs nothing');
+// titles
+let Ti = R.newHunter(EX, { name: 'TI', goal: 'STR' }, T0);
+eq([R.titleOf(Ti, CAT), R.earnTitles(Ti, CAT)], ['new', []], 'at the Awakening: Newly Awakened, nothing earned yet');
+Ti.level = 10; Ti.best = 30; Ti.fulls = 20; Ti.clean = { q1: 30 }; Ti.amRun = 7; Ti.hardSafe = 14;
+eq(R.earnTitles(Ti, CAT).sort(), ['clean', 'clear', 'early', 'hard', 'iron', 'keeper', 'persist'], 'earned: Early Riser, One Who Persists, Streak Keeper, Iron Will, Clean Slate, Full Clear Machine, Hard Mode Survivor');
+Ti.best = 66; eq(R.earnTitles(Ti, CAT), ['unbroken'], 'The Unbroken at a best streak of 66');
+Ti.amRun = 0; Ti.fulls = 0; Ti.level = 1; Ti.best = 0; Ti.clean = {}; Ti.hardSafe = 0;
+ok(['early', 'persist', 'keeper', 'iron', 'unbroken', 'clean', 'clear', 'hard'].every(id => R.hasTitle(Ti, CAT, id)), 'earned titles are kept for good');
+eq(R.earnTitles(Ti, CAT), [], 'each is earned once');
+ok(!R.hasTitle(Ti, CAT, 'path'), 'Pathfinder: not without the Scout set');
+shopIds('D').forEach(id => { Ti.bag.push(id); Ti.equip[CAT.ITEMS[id].slot] = id; });
+ok(R.hasTitle(Ti, CAT, 'path') && R.useTitle(Ti, CAT, 'path') && Ti.title === 'path', 'the full Scout set worn: Pathfinder, and it can be used');
+Ti.equip.head = null; eq(R.titleOf(Ti, CAT), 'new', 'the set comes off: back to Newly Awakened');
+ok(Ti.titles.indexOf('path') < 0, 'a set title is not kept');
+Ti.gold = 300;
+eq(R.titleWhy(EX, Ti, CAT, 'slayer'), 'locked', 'Wolf Slayer (D) is locked at E');
+Ti.level = 10;
+ok(R.buyTitle(EX, Ti, CAT, 'slayer').ok && Ti.gold === 100 && Ti.title === 'slayer', 'Wolf Slayer bought for 200 and in use');
+eq([R.titleWhy(EX, Ti, CAT, 'slayer'), R.titleWhy(EX, Ti, CAT, 'gate'), R.titleWhy(EX, Ti, CAT, 'iron')], ['owned', 'locked', 'not sold'], 'not twice; Gate Breaker locked at D; an earned title is not sold');
+ok(!R.useTitle(Ti, CAT, 'monarch') && Ti.title === 'slayer', 'a title not held cannot be used');
+// Early Riser: the morning slot cleared, once a day; a day whose morning was not cleared starts the run again
+let Mo = R.newHunter(EX, { name: 'MO', goal: 'STR' }, T0);
+ok(Mo.quests.some(q => q.slot === 'am') && !R.morning(Mo), 'morning quests, not done yet: no morning');
+for (let i = 0; i < 7; i++) {
+  if (i > 0) { R.rollover(EX, Mo, R.addDays(T0, i)); }
+  Mo.quests.forEach(q => { if (q.slot === 'am') { q.done = true; } });
+  R.morning(Mo);
+}
+ok(Mo.amRun === 7 && Mo.log[T0].am && !R.morning(Mo) && Mo.amRun === 7, '7 mornings in a row, each counted once a day');
+ok(R.earnTitles(Mo, CAT).indexOf('early') >= 0, 'Early Riser');
+R.rollover(EX, Mo, R.addDays(T0, 7)); eq(Mo.amRun, 7, 'a cleared morning keeps the run over the night');
+R.rollover(EX, Mo, R.addDays(T0, 8)); eq(Mo.amRun, 0, 'a morning not cleared starts the run again');
+// the full clear
+let Fc = R.newHunter(EX, { name: 'FC', goal: 'STR' }, T0);
+ok(R.fullClear(Fc) && Fc.gold === 50 && Fc.fulls === 1 && Fc.claimed, 'full clear: 50 Gold and one more full clear');
+ok(!R.fullClear(Fc) && Fc.gold === 50 && Fc.fulls === 1, 'once a day');
+// an old save from before the shop
+const OLD = { v: 1, day: T0, level: 12, bag: ['shirt', 'cargo', 'runners', 'hood'], equip: { head: 'hood', chest: 'shirt', legs: 'cargo', feet: 'runners', main: null },
+  log: { '2026-12-20': { min: true, full: true }, '2026-12-21': { min: true, full: false }, '2026-12-22': { min: true, full: true } }, chests: [{ tier: 'C-Rank', from: 'Level 12' }] };
+R.upgrade(OLD);
+ok(OLD.bag.indexOf('dagger') >= 0, 'an old save gets the Iron Dagger');
+eq([OLD.title, OLD.titles, OLD.pets, OLD.pet, OLD.crates, OLD.fulls, OLD.amRun, OLD.hardRun, OLD.hardSafe], ['persist', ['new'], [], null, {}, 2, 0, 0, 0], 'an old save: One Who Persists (as before), Newly Awakened held, no pets, full clears counted from the log');
+R.upgrade(OLD); eq(OLD.bag.filter(x => x === 'dagger').length + ' ' + OLD.titles.length, '1 1', 'upgrading twice changes nothing');
+R.fillChest(EX, OLD, CAT, OLD.chests[0], ALL, rs(0, 0.1, 0));
+ok(OLD.chests[0].gold === 140 && !!OLD.chests[0].item && 'EDC'.indexOf(CAT.ITEMS[OLD.chests[0].item].r) >= 0, 'an old chest without a kind opens as a rank chest');
+let Ol = R.newHunter(EX, { name: 'OL', goal: 'STR' }, T0);
+['titles', 'title', 'pets', 'pet', 'crates', 'fulls', 'amRun', 'hardRun', 'hardSafe'].forEach(k => { delete Ol[k]; }); Ol.bag = ['shirt', 'cargo', 'runners'];
+R.rollover(EX, Ol, R.addDays(T0, 1));
+ok(Ol.bag.indexOf('dagger') >= 0 && Ol.title === 'new' && Array.isArray(Ol.pets) && Ol.fulls === 0, 'an old save that rolls over gets the shop parts');
+
 // ---- the real plan (when given): every quest has a goal at every rank, ids unique, no names on routines
 if (REAL) {
   const ids = new Set();

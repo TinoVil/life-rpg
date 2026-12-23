@@ -14,3 +14,5 @@ fitcheck/run.log
 tools/mockup-source.txt
 # test output, if one is ever written here by mistake
 test-out/
+# a part check (tools/fitcheck.cjs part ...): only the full check's report is kept
+fitcheck/part.*
