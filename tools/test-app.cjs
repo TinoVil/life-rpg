@@ -14,6 +14,8 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'lrpg-test-out'));
 const PLAN_FILE = process.argv[3] && fs.existsSync(process.argv[3]) ? process.argv[3] : null;
 const MOCKUP = process.argv[4] && fs.existsSync(process.argv[4]) ? process.argv[4] : null;
+// profile folders of earlier runs: Windows keeps a run's own folder locked until Electron has quit, so each run removes the old ones
+for (const d of fs.readdirSync(os.tmpdir())) { if (/^lrpg-profile-/.test(d)) { try { fs.rmSync(path.join(os.tmpdir(), d), { recursive: true, force: true }); } catch (e) { } } }
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'lrpg-profile-'));
 app.setPath('userData', PROFILE);
 app.commandLine.appendSwitch('disable-http-cache');
@@ -338,6 +340,26 @@ app.whenReady().then(async () => {
     ok(await js('S.gold') === gold && await js('!document.querySelector("#sl-awk-host .sl-awk")'), 'second phone: same gold, no Awakening');
     await shot('app-07-second-phone');
     noErrors('second phone');
+    // a link broken on its way to the phone, as Tino's was on 23 Dec (%0A in three places), plus real line breaks,
+    // spaces and a zero-width space: pasted into the Sign in box, it still signs in
+    u = srv.makeUser(email);
+    const th = u.tokenHash, c1 = 9, c2 = 22;
+    const broken = 'https://tinovil.github.io/life-rpg/?%0Atoken_hash=' + th.slice(0, c1) + '%0A' + th.slice(c1, c2) + '\n ​' + th.slice(c2) + '%0A&type=magiclink.';
+    await open(web.url + '/index.html?ns=t4&nosw=1');
+    await until('window.Store && document.querySelector("#sl-awk-host .sl-awk")', 6000, 'phone 3 opens');
+    await js('openSignIn(); document.getElementById("ap-link").value = ' + JSON.stringify(broken) + '; doSignIn();');
+    ok(await until('Store.status().signedIn', 6000, 'broken link'), 'a pasted link with %0A, line breaks, spaces and a zero-width space still signs in');
+    ok(await until('window.S && S.name === "SYNCED"', 8000, 'phone 3 game'), 'and the game comes from the online store');
+    noErrors('broken pasted link');
+    // the same kind of broken link opened in the address bar
+    u = srv.makeUser(email);
+    await open(web.url + '/index.html?ns=t5&nosw=1&%0Atoken_hash=' + u.tokenHash.slice(0, 12) + '%0A' + u.tokenHash.slice(12) + '&type=magiclink');
+    ok(await until('Store.status().signedIn', 6000, 'broken address'), 'a broken link opened in the address bar still signs in');
+    ok(await js('location.search.indexOf("token_hash") < 0 && location.search.indexOf("%0A") < 0 && /ns=t5/.test(location.search)'), 'and the address is tidied, keeping the rest', await js('location.search'));
+    noErrors('broken address link');
+    // a link without a code is still refused, with the same message
+    const nocode = await js('Store.signInWithLink("https://tinovil.github.io/life-rpg/?type=magiclink").then(function(){return "signed in?"}, function(e){return e.message})');
+    ok(nocode === 'This link has no sign-in code.', 'a link without a code is refused', nocode);
     // the service worker file and the manifest load
     ok(fs.existsSync(path.join(ROOT, 'sw.js')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')).name === 'Life RPG', 'manifest and sw.js');
     const swFiles = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/FILES = \[([\s\S]*?)\]/) || [])[1] || '';
@@ -375,7 +397,10 @@ app.whenReady().then(async () => {
   fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ at: new Date().toISOString(), pass, fail, results }, null, 1));
   console.log((fail ? 'FAILED ' : 'ALL PASSED ') + pass + ' passed, ' + fail + ' failed. Shots: ' + OUT);
   web.close(); await srv.close();
-  win.destroy();
-  try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) { }
-  app.exit(fail ? 1 : 0);
+  // the test's storage holds the plan when one was given: empty it now. The folder itself goes at the start of the next run
+  // (Windows keeps it locked while Electron runs).
+  try { await win.webContents.session.clearStorageData(); } catch (e) { }
+  // leave at once: Electron's own shutdown of the off-screen window crashed with code 139 after the results were saved,
+  // which hid the real exit code
+  process.exit(fail ? 1 : 0);
 });

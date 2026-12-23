@@ -101,10 +101,20 @@
       .then(function (r) { if (!r.ok) { throw new Error(r.status === 403 ? 'This sign-in link was already used or is too old. Ask for a new one.' : 'Sign-in failed (' + r.status + ').'); } return r.json(); })
       .then(function (s) { setSession(s); return sync(true); });
   }
+  /* A link can arrive broken after its trip to the phone (job 113, 23 Dec: it came with %0A in three places):
+     line breaks, spaces or zero-width spaces in it, as such or written as %0A, %0D, %09, %20, %C2%A0, %E2%80%8B.
+     None of them belongs in a sign-in link, so they all go, and so do brackets or quotes around it and a full stop after it. */
+  function parseLink(text) {
+    var s = String(text || '')
+      .replace(/%0[ad9]|%20|%c2%a0|%e2%80%8[bcd]|%ef%bb%bf/gi, '')
+      .replace(/[\s​-‍﻿]+/g, '')
+      .replace(/^[<("'\[]+/, '').replace(/[>)"'\].,;]+$/, '');
+    try { return new URL(s); } catch (e) { return null; }
+  }
   /* the link from the email or from Night Shift's tool, pasted into the app */
   function signInWithLink(text) {
-    var m = String(text || '').trim(), u;
-    try { u = new URL(m); } catch (e) { return Promise.reject(new Error('Paste the whole link.')); }
+    var u = parseLink(text);
+    if (!u) { return Promise.reject(new Error('Paste the whole link.')); }
     var t = u.searchParams.get('token_hash') || u.searchParams.get('token');
     if (!t && u.hash) { var hp = new URLSearchParams(u.hash.slice(1)); if (hp.get('access_token')) { setSession({ access_token: hp.get('access_token'), refresh_token: hp.get('refresh_token'), expires_in: +hp.get('expires_in') || 3600 }); return sync(true); } }
     if (!t) { return Promise.reject(new Error('This link has no sign-in code.')); }
@@ -204,11 +214,11 @@
 
   /* a sign-in link opened the app: sign in, then tidy the address bar */
   function fromUrl() {
-    var t = params.get('token_hash');
+    var u = parseLink(location.href), t = u && u.searchParams.get('token_hash');
     if (!t) { return Promise.resolve(false); }
-    var type = params.get('type');
-    params.delete('token_hash'); params.delete('type');
-    var rest = params.toString();
+    var type = u.searchParams.get('type');
+    u.searchParams.delete('token_hash'); u.searchParams.delete('type');
+    var rest = u.searchParams.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
     return signInWithToken(t, type).then(function () { emit('toast', 'SIGNED IN'); return true; }, function (e) { emit('error', e.message); return false; });
   }
