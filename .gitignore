@@ -1,0 +1,15 @@
+# keys and secrets: never in git
+.env
+.env.*
+*.key
+# tools
+node_modules/
+# the fit check's working pictures (the report uses only item-, set- and bare- pictures)
+fitcheck/p-*
+fitcheck/x-*
+fitcheck/explore.json
+fitcheck/run.log
+# the mockup source copy (big, only needed once)
+tools/mockup-source.txt
+# test output, if one is ever written here by mistake
+test-out/

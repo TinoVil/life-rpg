@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Life RPG - fit check</title>
+<style>
+  html, body { margin: 0; background: #05070c; color: #cfe8ff; font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 10px 14px; border-bottom: 1px solid #1c3a55; }
+  h1 { font-size: 16px; letter-spacing: .18em; margin: 0 0 4px; color: #8fe3ff; }
+  #stage { width: 100%; max-width: 420px; height: 60vh; margin: 0 auto; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; justify-content: center; }
+  button { background: #071a2e; color: #cfe8ff; border: 1px solid #3ec6ff; padding: 6px 10px; font: inherit; }
+  button.pass { border-color: #5fd38a; } button.fail { border-color: #ff4d6d; color: #ff9fb0; }
+  #out { padding: 6px 14px; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/",
+  "@pixiv/three-vrm": "./vendor/three-vrm/three-vrm.module.js"
+} }
+</script>
+<script src="js/fit-pass.js"></script>
+</head>
+<body>
+<header>
+  <h1>FIT CHECK</h1>
+  <div>Every item on the hunter, one at a time. The numbers come from the last full check (tools/fitcheck.cjs); green passed, red failed and is kept out of the app.</div>
+</header>
+<div id="stage"></div>
+<div id="bar"></div>
+<div id="out">Loading the hunter...</div>
+<script>
+// the test screen kept for Tino: tap an item to see it alone, or Cycle to see each in turn (2.4 s each)
+var ITEMS = { hood: 'head', helm: 'head', shirt: 'chest', plate: 'chest', coat: 'chest', wraps: 'hands', gaunt: 'hands', cargo: 'legs', greaves: 'legs', runners: 'feet', boots: 'feet', cloak: 'back', dagger: 'main', fang: 'main', sword: 'main', shield: 'off', killer: 'off', tome: 'off', pendant: 'neck', ring: 'ring' };
+var EMPTY = { head: null, chest: null, hands: null, legs: null, feet: null, back: null, main: null, off: null, neck: null, ring: null };
+var cyc = null;
+function eqOf(id) { var e = Object.assign({}, EMPTY); if (id) { e[ITEMS[id]] = id; } return e; }
+function show(id) {
+  var H = window.Hero; if (!H) { return; }
+  H.fitCheck.set(eqOf(id)); H.fitCheck.end();
+  var r = (window.FIT_REPORT || {})[id];
+  document.getElementById('out').textContent = id ? (id + (window.FIT_PASS && window.FIT_PASS[id] ? '  PASSED' : '  NOT PASSED') + (r ? '\n' + r : '')) : 'Bare hunter';
+}
+function cycle() {
+  if (cyc) { clearInterval(cyc); cyc = null; return; }
+  var ids = Object.keys(ITEMS), i = 0;
+  show(ids[0]);
+  cyc = setInterval(function () { i = (i + 1) % ids.length; show(ids[i]); }, 2400);
+}
+window.heroReady = function () {
+  window.Hero.attach(document.getElementById('stage'), null);
+  var bar = document.getElementById('bar'), h = '<button onclick="show(null)">Bare</button><button onclick="cycle()">Cycle</button>';
+  Object.keys(ITEMS).forEach(function (id) {
+    var c = window.FIT_PASS ? (window.FIT_PASS[id] ? 'pass' : 'fail') : '';
+    h += '<button class="' + c + '" onclick="show(\'' + id + '\')">' + id + '</button>';
+  });
+  bar.innerHTML = h;
+  window.Hero.fitCheck.ready().then(function (ok) { document.getElementById('out').textContent = ok ? 'Anime hunter loaded. Tap an item.' : 'Only the built stand-in loaded.'; });
+};
+</script>
+<script type="module" src="js/hunter.js"></script>
+</body>
+</html>

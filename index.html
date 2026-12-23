@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life RPG">
+<title>Life RPG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/look.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/",
+  "@pixiv/three-vrm": "./vendor/three-vrm/three-vrm.module.js"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="mk-screen" id="mk-screen">
+    <main class="sl-view" id="sl-view"></main>
+    <nav class="sl-tabs" id="sl-tabs"></nav>
+    <div class="sl-toast" id="sl-toast"></div>
+    <div class="sl-ov" id="sl-ov"></div>
+    <div id="sl-awk-host"></div>
+    <button class="mk-demo-pill" onclick="openDemo()">DEMO</button>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/fit-pass.js"></script>
+<script src="js/plan-example.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script type="module" src="js/hunter.js"></script>
+<script>
+var swOk = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+if (swOk && !/[?&](nosw|demo)=1/.test(location.search)) { navigator.serviceWorker.register('./sw.js').catch(function () { }); }
+</script>
+</body>
+</html>

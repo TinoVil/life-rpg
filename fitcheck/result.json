@@ -1,0 +1,695 @@
+{
+ "when": "2026-12-23T09:56:56.974Z",
+ "seconds": 139.463,
+ "selfTest": {
+  "poke": 0,
+  "sunk": 0.8229508196721311,
+  "caught": true
+ },
+ "limits": {
+  "poke": 0.005,
+  "pokeMinPx": 12,
+  "hidden": 0.2,
+  "hiddenMinPx": 150,
+  "layerMm": 30,
+  "sunk": 0.3,
+  "sunkMm": 50
+ },
+ "poses": [
+  {
+   "n": "idle 0.0 s",
+   "t": 0,
+   "p": 0
+  },
+  {
+   "n": "idle 2.6 s",
+   "t": 2.6,
+   "p": 0
+  },
+  {
+   "n": "idle 5.2 s",
+   "t": 5.2,
+   "p": 0
+  },
+  {
+   "n": "idle 7.8 s",
+   "t": 7.8,
+   "p": 0
+  },
+  {
+   "n": "idle 10.4 s",
+   "t": 10.4,
+   "p": 0
+  },
+  {
+   "n": "equip half",
+   "t": 0,
+   "p": 0.5
+  },
+  {
+   "n": "equip peak",
+   "t": 0,
+   "p": 1
+  }
+ ],
+ "angles": [
+  {
+   "n": "front",
+   "a": 0
+  },
+  {
+   "n": "three-quarter",
+   "a": -0.6
+  },
+  {
+   "n": "side",
+   "a": 1.5707963267948966
+  },
+  {
+   "n": "back",
+   "a": 3.141592653589793
+  }
+ ],
+ "sets": {
+  "all starters": [
+   "shirt",
+   "cargo",
+   "runners"
+  ],
+  "all E-rank": [
+   "hood",
+   "shirt",
+   "wraps",
+   "cargo",
+   "runners",
+   "dagger",
+   "shield"
+  ],
+  "heaviest per slot": [
+   "helm",
+   "coat",
+   "gaunt",
+   "greaves",
+   "boots",
+   "cloak",
+   "sword",
+   "killer",
+   "pendant",
+   "ring"
+  ],
+  "full armour": [
+   "helm",
+   "plate",
+   "gaunt",
+   "greaves",
+   "boots",
+   "cloak",
+   "sword",
+   "shield",
+   "pendant",
+   "ring"
+  ],
+  "mix: plate and cargo": [
+   "hood",
+   "plate",
+   "wraps",
+   "cargo",
+   "boots",
+   "fang",
+   "tome",
+   "pendant",
+   "ring"
+  ],
+  "mix: shirt and greaves": [
+   "helm",
+   "shirt",
+   "gaunt",
+   "greaves",
+   "runners",
+   "sword",
+   "shield"
+  ],
+  "mix: coat and cloak": [
+   "coat",
+   "wraps",
+   "cargo",
+   "runners",
+   "cloak",
+   "dagger",
+   "killer",
+   "ring"
+  ],
+  "mix: hood and coat": [
+   "hood",
+   "coat",
+   "gaunt",
+   "cargo",
+   "boots",
+   "fang",
+   "tome",
+   "pendant"
+  ]
+ },
+ "design": {
+  "coat": [
+   "cargo",
+   "greaves",
+   "shirt",
+   "plate",
+   "pendant",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt"
+  ],
+  "cargo": [
+   "runners"
+  ],
+  "cloak": [
+   "shirt",
+   "plate",
+   "coat",
+   "cargo",
+   "greaves",
+   "boots",
+   "runners",
+   "wraps",
+   "gaunt",
+   "dagger",
+   "fang",
+   "sword",
+   "shield",
+   "killer",
+   "tome",
+   "hood",
+   "ring",
+   "pendant"
+  ],
+  "boots": [
+   "cargo",
+   "greaves"
+  ],
+  "greaves": [
+   "cargo",
+   "boots",
+   "runners"
+  ],
+  "gaunt": [
+   "plate",
+   "ring",
+   "dagger",
+   "fang",
+   "sword",
+   "killer",
+   "tome",
+   "shield"
+  ],
+  "wraps": [
+   "plate",
+   "ring",
+   "dagger",
+   "fang",
+   "sword",
+   "killer",
+   "tome",
+   "shield"
+  ],
+  "hood": [
+   "shirt",
+   "plate",
+   "coat",
+   "helm",
+   "pendant"
+  ],
+  "plate": [
+   "cargo",
+   "greaves",
+   "pendant"
+  ],
+  "shirt": [
+   "cargo",
+   "greaves",
+   "wraps",
+   "gaunt"
+  ],
+  "shield": [
+   "dagger",
+   "fang",
+   "sword",
+   "killer",
+   "tome",
+   "ring",
+   "gaunt",
+   "wraps"
+  ],
+  "sword": [
+   "shield",
+   "killer",
+   "tome"
+  ],
+  "main": []
+ },
+ "items": {
+  "hood": {
+   "id": "hood",
+   "slot": "head",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0.00967741935483871,
+    "px": 9,
+    "set": "mix: hood and coat",
+    "pose": "equip peak",
+    "angle": "side"
+   },
+   "hidden": {
+    "v": 0.054142739950779326,
+    "by": "coat",
+    "set": "mix: hood and coat",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.007268951194184803,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "front"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "helm": {
+   "id": "helm",
+   "slot": "head",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.01834862385321101,
+    "set": "alone",
+    "pose": "idle 5.2 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "shirt": {
+   "id": "shirt",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.000694031330557208,
+    "by": "wraps",
+    "set": "all E-rank",
+    "pose": "equip peak",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.0032117695814338765,
+    "set": "alone",
+    "pose": "equip half",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "plate": {
+   "id": "plate",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.0043859649122807015,
+    "by": "pendant",
+    "set": "full armour",
+    "pose": "idle 0.0 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.0817073170731707,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "checks": 84,
+   "pass": true
+  },
+  "coat": {
+   "id": "coat",
+   "slot": "chest",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.002426939023157043,
+    "by": "gaunt",
+    "set": "mix: hood and coat",
+    "pose": "idle 2.6 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.004520990312163575,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "wraps": {
+   "id": "wraps",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.021929824561403508,
+    "by": "fang",
+    "set": "mix: plate and cargo",
+    "pose": "idle 5.2 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.09971509971509973,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "gaunt": {
+   "id": "gaunt",
+   "slot": "hands",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.04849137931034483,
+    "by": "sword",
+    "set": "heaviest per slot",
+    "pose": "idle 7.8 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.008948545861297563,
+    "set": "alone",
+    "pose": "idle 0.0 s",
+    "angle": "back"
+   },
+   "checks": 140,
+   "pass": true
+  },
+  "cargo": {
+   "id": "cargo",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.014599961066770488,
+    "by": "runners",
+    "set": "all starters",
+    "pose": "idle 10.4 s",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.0048160277403197504,
+    "set": "alone",
+    "pose": "idle 5.2 s",
+    "angle": "front"
+   },
+   "checks": 168,
+   "pass": true
+  },
+  "greaves": {
+   "id": "greaves",
+   "slot": "legs",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.0006075334143378353,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "runners": {
+   "id": "runners",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.03675048355899424,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "back"
+   },
+   "checks": 140,
+   "pass": true
+  },
+  "boots": {
+   "id": "boots",
+   "slot": "feet",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.01684341859014348,
+    "by": "cargo",
+    "set": "mix: plate and cargo",
+    "pose": "idle 0.0 s",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 140,
+   "pass": true
+  },
+  "cloak": {
+   "id": "cloak",
+   "slot": "back",
+   "rigid": false,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.03429355281207133,
+    "by": "coat",
+    "set": "heaviest per slot",
+    "pose": "idle 7.8 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.00020764119601324182,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "dagger": {
+   "id": "dagger",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.006211180124223602,
+    "by": "coat",
+    "set": "mix: coat and cloak",
+    "pose": "equip half",
+    "angle": "front"
+   },
+   "sunk": {
+    "v": 0.0368421052631579,
+    "set": "alone",
+    "pose": "idle 2.6 s",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "pass": true
+  },
+  "fang": {
+   "id": "fang",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0.03301886792452835,
+    "set": "alone",
+    "pose": "idle 7.8 s",
+    "angle": "three-quarter"
+   },
+   "checks": 84,
+   "pass": true
+  },
+  "sword": {
+   "id": "sword",
+   "slot": "main",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.10030395136778116,
+    "by": "shirt",
+    "set": "mix: shirt and greaves",
+    "pose": "idle 5.2 s",
+    "angle": "side"
+   },
+   "sunk": {
+    "v": 0.07645259938837923,
+    "set": "alone",
+    "pose": "equip peak",
+    "angle": "three-quarter"
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "shield": {
+   "id": "shield",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.0038424591738712775,
+    "by": "shirt",
+    "set": "all E-rank",
+    "pose": "equip peak",
+    "angle": "back"
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 112,
+   "pass": true
+  },
+  "killer": {
+   "id": "killer",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0.03571428571428571,
+    "by": "coat",
+    "set": "heaviest per slot",
+    "pose": "idle 0.0 s",
+    "angle": "three-quarter"
+   },
+   "sunk": {
+    "v": 0.016949152542372836,
+    "set": "alone",
+    "pose": "idle 5.2 s",
+    "angle": "front"
+   },
+   "checks": 84,
+   "pass": true
+  },
+  "tome": {
+   "id": "tome",
+   "slot": "off",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 84,
+   "pass": true
+  },
+  "pendant": {
+   "id": "pendant",
+   "slot": "neck",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 140,
+   "pass": true
+  },
+  "ring": {
+   "id": "ring",
+   "slot": "ring",
+   "rigid": true,
+   "fails": [],
+   "poke": {
+    "v": 0
+   },
+   "hidden": {
+    "v": 0
+   },
+   "sunk": {
+    "v": 0
+   },
+   "checks": 140,
+   "pass": true
+  }
+ }
+}

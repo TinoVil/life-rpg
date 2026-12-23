@@ -1,0 +1,1397 @@
+/* Copied from the agreed mockup by tools/extract-mockup.js, then made real by hand */
+/* ================= icons ================= */
+var IC = {
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+  unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 017.6-1.8"/></svg>',
+  status: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/></svg>',
+  quests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4.5" y="3.5" width="15" height="17" rx="1"/><path d="M8 8.5l1.4 1.4L12 7.3M8 14h8M8 17h5"/></svg>',
+  inv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 11h17v8.5h-17zM3.5 11V8.5c0-2.5 4-4 8.5-4s8.5 1.5 8.5 4V11"/><path d="M10.5 10h3v4h-3z"/></svg>',
+  shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 10V6.5a3 3 0 016 0V10"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.6"><path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.6 3-5.4 3.6-9.3 2.4 1.4 3.4 3.8 3.4 5.6.9-.6 1.6-1.8 1.7-3.1 2.2 1.9 4.3 4.3 4.3 6.8 0 3.6-2.5 6.2-6.5 6.2z"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="#f6c95a" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/><path d="M12 9.5v5"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.6"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></svg>',
+  rune: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.8"><path d="M12 3l7 9-7 9-7-9z"/><path d="M12 8v8M9 12h6"/></svg>',
+  hanger: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.4"><path d="M12 8.5a2 2 0 112-2M12 8.5v1.5L3 16.5h18L12 10"/></svg>',
+  paw: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.4"><circle cx="7" cy="10" r="1.8"/><circle cx="17" cy="10" r="1.8"/><circle cx="10" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><path d="M12 12.5c-3 0-5 3.5-4 5.5s3 .8 4 .8 3 1.2 4-.8-1-5.5-4-5.5z"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe3ff" stroke-width="1.4"><path d="M4 17.5L3 8l5 4 4-6 4 6 5-4-1 9.5z"/><path d="M4 20h16"/></svg>'
+};
+
+function chestSvg(cls) {
+  return '<svg class="' + (cls || '') + '" viewBox="0 0 120 100" fill="none">' +
+    '<path class="sl-beam" d="M30 47 L8 0 H112 L90 47 Z" fill="url(#slBeam)"/>' +
+    '<defs><linearGradient id="slBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8fe3ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fe3ff" stop-opacity="0"/></linearGradient></defs>' +
+    '<rect x="15" y="47" width="90" height="44" rx="3" fill="#071a2e" stroke="#8fe3ff" stroke-width="2"/>' +
+    '<path d="M15 62h90" stroke="#3ec6ff" stroke-width="1.2" opacity=".6"/>' +
+    '<g class="sl-lid"><path d="M15 47 V34 C15 20 105 20 105 34 V47 Z" fill="#0a2440" stroke="#8fe3ff" stroke-width="2"/>' +
+    '<path d="M55 26 h10 v21 h-10z" fill="#123a60" stroke="#8fe3ff" stroke-width="1.4"/></g>' +
+    '<rect x="53" y="50" width="14" height="14" rx="2" fill="#123a60" stroke="#f6c95a" stroke-width="1.6"/>' +
+    '<circle cx="60" cy="56" r="2" fill="#f6c95a"/>' +
+    '</svg>';
+}
+
+function lookSvg(i) {
+  var body = i === 2 ? '<path d="M10 120 C16 96 30 80 50 78 C70 80 84 96 90 120 Z"/><path d="M41 80 L50 100 L59 80" stroke="#8fe3ff" stroke-width="1.5" fill="none"/>'
+                     : '<path d="M20 120 C22 94 34 79 50 79 C66 79 78 94 80 120 Z"/>';
+  var head = '<circle cx="50" cy="50" r="18"/>';
+  var hair = '';
+  if (i === 0) { hair = '<path d="M31 48 L33 31 L40 37 L43 25 L50 33 L56 23 L60 34 L67 28 L69 48 C62 39 38 39 31 48 Z"/>'; }
+  if (i === 1) { hair = '<path d="M31 47 C29 31 42 25 55 27 C66 29 73 37 70 47 C62 39 45 35 31 47 Z"/>'; }
+  if (i === 2) { hair = '<path d="M31 47 C31 28 69 28 69 47 C69 56 66 62 66 62 C66 45 58 38 50 38 C42 38 34 45 34 62 C34 62 31 56 31 47 Z"/>'; }
+  return '<svg viewBox="0 0 100 120" fill="#071422" stroke="#5fd3ff" stroke-width="1.8">' + body + head + hair + '</svg>';
+}
+
+/* ================= state ================= */
+var STATS = {
+  STR: { n: 'Strength', d: 'Training' },
+  VIT: { n: 'Vitality', d: 'Sleep, food, water' },
+  AGI: { n: 'Agility', d: 'Steps, cardio' },
+  INT: { n: 'Intelligence', d: 'Reading, learning' },
+  SEN: { n: 'Sense', d: 'Focus, screen time, mind' }
+};
+var STAT_KEYS = ['STR', 'VIT', 'AGI', 'INT', 'SEN'];
+var KIND = { tap: 'TAP', count: 'COUNT', timer: 'TIMER', health: 'HEALTH', screen: 'SCREEN TIME', pen: 'PENALTY', quit: 'QUIT' };
+/* real-life proof on Status: the start (Awakening) against the last 7 days; made in proofView() */
+/* hidden-quest templates, from the habit research */
+var TPL = {
+  quit: { n: 'Quit or avoid', d: 'Stop something. A clean-day counter and a Craving timer. A slip never wipes your level.', kind: 'quit' },
+  daily: { n: 'Do daily', d: 'Start tiny, every day. The target rises with your rank.', kind: 'tap' },
+  count: { n: 'Count', d: 'A number to reach each day, like reps or pages.', kind: 'count' },
+  timer: { n: 'Timer', d: 'Minutes of something each day.', kind: 'timer' }
+};
+var RANKS = Rules.RANKS;
+var PLAN = Store.plan();
+var RANK_FROM = Rules.ranks(PLAN);
+var DEMO = Store.demo;
+
+/* gear: made-up example items. The 3D look of each one is in the module script at the bottom (same ids). */
+var RC = { E: '#9aa6b2', D: '#5fd38a', C: '#3ec6ff', B: '#a070ff', A: '#ffa040', S: '#ff4d6d' };
+var SLOT_L = ['head', 'chest', 'hands', 'legs', 'feet'];
+var SLOT_R = ['back', 'main', 'off', 'neck', 'ring'];
+var SLOT_N = { head: 'HEAD', chest: 'CHEST', hands: 'HANDS', legs: 'LEGS', feet: 'FEET', back: 'BACK', main: 'MAIN', off: 'OFF-HAND', neck: 'NECK', ring: 'RING' };
+var SLOT_W = { head: 'Head', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet', back: 'Back', main: 'Main hand', off: 'Off hand', neck: 'Neck', ring: 'Ring' };
+var SLOT_IC = {
+  head: '<path d="M5 15a7 7 0 0114 0v3H5z"/><path d="M9 15h6M12 8v4"/>',
+  chest: '<path d="M8 4l4 2 4-2 4 3-2 4v9H6v-9L4 7z"/>',
+  hands: '<path d="M8 20v-6l-3-4 1.5-1.2L9 11V5.5a1.3 1.3 0 012.6 0V10V4.5a1.3 1.3 0 012.6 0V10V6a1.3 1.3 0 012.6 0v8l-2 6z"/>',
+  legs: '<path d="M7 3h10l1 18h-4l-2-11-2 11H6z"/>',
+  feet: '<path d="M8 3h5v10l6 3v4H6l1-7z"/>',
+  back: '<path d="M7 4h10l3 16-5-2-3 3-3-3-5 2z"/>',
+  main: '<path d="M20 4l-9 9M20 4h-4M20 4v4M8 12l4 4M10 14l-5 5M4 18l2 2"/>',
+  off: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+  neck: '<path d="M6 4c0 6 3 8 6 8s6-2 6-8"/><path d="M12 12l3 4-3 4-3-4z"/>',
+  ring: '<circle cx="12" cy="14" r="6"/><path d="M10 6h4l1.5 2h-7z"/>',
+  tome: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M12 7v4M10 9h4"/>',
+  dagger: '<path d="M19 5l-8 8M9 13l2 2M10 14l-5 5"/>'
+};
+var ITEMS = {
+  hood: { n: "Hunter's Hood", slot: 'head', r: 'E', b: { SEN: 1 }, d: 'Keeps the rain and the noise out.' },
+  helm: { n: 'Knight Helm', slot: 'head', r: 'C', b: { VIT: 2 }, d: 'Heavy, with a glowing eye slit.' },
+  shirt: { n: 'Training Shirt', slot: 'chest', r: 'E', b: {}, d: 'Where every hunter starts.' },
+  plate: { n: 'Steel Breastplate', slot: 'chest', r: 'C', b: { VIT: 2 }, d: 'Steel chest and shoulder guards.' },
+  coat: { n: 'Black Hunter Coat', slot: 'chest', r: 'B', b: { AGI: 3 }, d: 'Long, light and quiet.' },
+  wraps: { n: 'Wrist Wraps', slot: 'hands', r: 'E', b: { STR: 1 }, d: 'Cloth wraps for training.' },
+  gaunt: { n: 'Shadow Gauntlets', slot: 'hands', r: 'B', b: { STR: 3 }, d: 'Dark steel with violet runes.' },
+  cargo: { n: 'Cargo Trousers', slot: 'legs', r: 'E', b: {}, d: 'Plenty of pockets.' },
+  greaves: { n: 'Plated Greaves', slot: 'legs', r: 'C', b: { VIT: 1 }, d: 'Steel plates on knees and shins.' },
+  runners: { n: 'Running Shoes', slot: 'feet', r: 'E', b: { AGI: 1 }, d: 'Light, with a blue stripe.' },
+  boots: { n: 'Steel Boots', slot: 'feet', r: 'C', b: { VIT: 1 }, d: 'Heavy boots up to the shin.' },
+  cloak: { n: 'Shadow Cloak', slot: 'back', r: 'A', b: { SEN: 3 }, d: 'Moves on a wind nobody feels.' },
+  dagger: { n: 'Iron Dagger', slot: 'main', r: 'E', b: { STR: 1 }, d: 'A plain blade, held low.' },
+  fang: { n: 'Venom Fang', slot: 'main', r: 'C', b: { AGI: 2 }, d: 'A curved violet dagger.' },
+  sword: { n: "Demon King's Longsword", slot: 'main', r: 'A', b: { STR: 4 }, d: 'Black steel with a burning rune.' },
+  shield: { n: 'Wooden Shield', slot: 'off', r: 'E', b: { VIT: 1 }, d: 'Round, with a steel rim.' },
+  killer: { n: 'Knight Killer', slot: 'off', r: 'B', b: { AGI: 2 }, ic: 'dagger', d: 'A second dagger, for two hands.' },
+  tome: { n: 'Rune Tome', slot: 'off', r: 'C', b: { INT: 3 }, ic: 'tome', d: 'Floats beside your hand.' },
+  pendant: { n: 'Pendant of Focus', slot: 'neck', r: 'C', b: { SEN: 2 }, d: 'A blue crystal that turns slowly.' },
+  ring: { n: 'Ring of Stamina', slot: 'ring', r: 'D', b: { VIT: 1 }, d: 'A gold ring with a green stone.' }
+};
+function iconOf(id, slot) {
+  var k = id ? (ITEMS[id].ic || ITEMS[id].slot) : slot;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + SLOT_IC[k] + '</svg>';
+}
+function bonusText(b) {
+  var t = [];
+  for (var k in b) { t.push(k + ' +' + b[k]); }
+  return t.length ? t.join(' · ') : 'no bonus';
+}
+function gearOf(stat) {
+  var t = 0;
+  for (var s in S.equip) { var id = S.equip[s]; if (id && ITEMS[id].b[stat]) { t += ITEMS[id].b[stat]; } }
+  return t;
+}
+
+var S;
+/* the demo hunter (?demo=1 only): the mockup's example state, for showing the app and for the tests */
+function initState() {
+  var today = Rules.dayKey();
+  S = Rules.newHunter(PLAN, { name: 'KAITO', look: 0, goal: 'STR', steps: 6100, sleep: 395, social: 95 }, today);
+  S.level = 4; S.exp = 120; S.gold = 340; S.streak = 13; S.best = 21; S.created = Rules.addDays(today, -22);
+  S.stats = { STR: { v: 12, xp: 40 }, VIT: { v: 10, xp: 70 }, AGI: { v: 11, xp: 20 }, INT: { v: 13, xp: 55 }, SEN: { v: 9, xp: 85 } };
+  S.equip.main = 'dagger';
+  S.bag = Rules.STARTERS.concat(Object.keys(ITEMS).filter(function (id) { return Rules.STARTERS.indexOf(id) < 0 && fitOk(id); }));
+  S.health = { synced: true, at: '07:10', steps: 6240, sleep: 430, workout: 0, mindful: 0 };
+  S.custom = [{ id: 'h1', hidden: true, cover: 'Project Shadow', tpl: 'quit', kind: 'quit', stat: 'VIT', slot: 'pm', exp: 20, gold: 10 }];
+  S.clean = { h1: 12 };
+  Store.priv.names.h1 = 'No energy drinks'; Store.priv.names['x-r1'] = 'Water the plants'; Store.priv.names['x-r2'] = 'Plan the week';
+  for (var i = 1; i <= 22; i++) { var d = Rules.addDays(today, -i); S.log[d] = { min: i <= 13, full: i % 3 === 0, exp: 80 }; S.proof.days[d] = { steps: 7000 + (i * 137) % 1800, sleep: 400 + (i * 17) % 50, social: 50 + (i * 7) % 20 }; }
+  S.proof.start.push = 15; S.proof.push = 26;
+  S.start.forEach(function (s) { s.done = true; });
+  Rules.refresh(PLAN, S, today);
+  Q('x-sleep').done = true;
+  Q('x-water').val = 3;
+  S.tab = 'status'; S.pending = {}; S.eqSlot = null; S.eqItem = null; S.pinOpen = false; S.hb = null;
+  awk = null;
+}
+var awk = null;
+var timerId = null;
+
+function need(l) { return Rules.need(l, PLAN); }
+function rankOf(l) { return Rules.rankOf(l, PLAN); }
+/* every item is fit-checked before release (Tino's rule): only items in FIT_PASS are shown or dropped */
+function fitOk(id) { return Rules.STARTERS.indexOf(id) >= 0 || !window.FIT_PASS || !!window.FIT_PASS[id]; }
+function realName(q) { return Store.priv.names[q.id] || q.name || ''; }
+function Q(id) { for (var i = 0; i < S.quests.length; i++) { if (S.quests[i].id === id) { return S.quests[i]; } } return null; }
+function pct(a, b) { return Math.max(0, Math.min(100, Math.round(a / b * 100))); }
+function n0(x) { return Number(x).toLocaleString('en-US'); }
+function hm(min) { return Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0'); }
+function mmss(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pendingSum() { var t = 0; for (var k in S.pending) { t += S.pending[k]; } return t; }
+function nowHM() { return Rules.timeKey(); }
+function toMidnight() {
+  var s = Rules.toMidnight();
+  return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+/* ================= render ================= */
+function render() {
+  var v = document.getElementById('sl-view');
+  var top = v.scrollTop;
+  var html = '';
+  if (S.tab === 'status') { html = viewStatus(); }
+  if (S.tab === 'quests') { html = viewQuests(); }
+  if (S.tab === 'inv') { html = viewInv(); }
+  if (S.tab === 'shop') { html = viewShop(); }
+  v.innerHTML = html;
+  v.scrollTop = top;
+  renderTabs();
+  heroAttach();
+  if (!DEMO && S && S.day) { Store.save(S); }
+}
+/* a line at the top when the quests are still the made-up examples, or the online store is not reached */
+function bannerView() {
+  var st = Store.status();
+  if (DEMO) { return '<div class="ap-banner">Demo: made-up example hunter. Nothing is saved.</div>'; }
+  if (st.example) { return '<div class="ap-banner is-warn">These are <b>example quests</b>. Your own plan comes in after you sign in (Settings › Account), or from a plan file.</div>'; }
+  if (st.signedIn && st.error && st.pending) { return '<div class="ap-banner">Saved on this phone. It goes online when there is signal.</div>'; }
+  return '';
+}
+/* the 3D hunter (module script below) draws into #hero-stage (Inventory) and #hero-head (Status) */
+function heroAttach() {
+  if (!window.Hero || !S) { return; }
+  window.Hero.attach(document.getElementById('hero-stage'), document.getElementById('hero-head'));
+  window.Hero.wear(S.equip, S.look);
+}
+window.heroReady = function () { heroAttach(); };
+function renderTabs() {
+  var t = [['status', 'STATUS', IC.status], ['quests', 'QUESTS', IC.quests], ['inv', 'INVENTORY', IC.inv], ['shop', 'SHOP', IC.shop]];
+  var h = '';
+  for (var i = 0; i < t.length; i++) {
+    var badge = (t[i][0] === 'status' && S.points > 0) || (t[i][0] === 'inv' && S.chests.length > 0);
+    h += '<button class="sl-tab' + (S.tab === t[i][0] ? ' is-on' : '') + '" onclick="go(\'' + t[i][0] + '\')">' +
+      '<span class="' + (badge ? 'sl-tab-badge' : '') + '">' + t[i][2] + '</span>' + t[i][1] + '</button>';
+  }
+  document.getElementById('sl-tabs').innerHTML = h;
+}
+function go(tab) {
+  if (S.tab !== tab) { document.getElementById('sl-view').scrollTop = 0; }
+  S.tab = tab; closeOv(); render();
+}
+
+function viewStatus() {
+  var r = rankOf(S.level);
+  var h = '<div class="sl-page">' +
+    '<div class="sl-head"><div class="sl-head-t">STATUS</div><div class="sl-head-r"><button class="sl-icon-btn" onclick="openSettings()" aria-label="Settings">' + IC.gear + '</button></div></div>' + bannerView() +
+    '<section class="sl-win"><div class="sl-win-title">HUNTER</div>' +
+    '<div class="sl-hunter"><button class="sl-portrait" onclick="go(\'inv\')" aria-label="Open the inventory"><div class="sl-headshot" id="hero-head">' + lookSvg(S.look) + '</div></button><div>' +
+    '<div class="sl-lvl"><span class="sl-lvl-n">' + S.level + '</span><span class="sl-lvl-l">LEVEL</span></div>' +
+    '<dl class="sl-kv"><dt>NAME</dt><dd>' + esc(S.name) + '</dd><dt>RANK</dt><dd>' + r + '-Rank Hunter</dd><dt>TITLE</dt><dd>' + (S.level >= 10 ? 'One Who Persists' : 'Newly Awakened') + '</dd></dl>' +
+    '</div></div>' +
+    '<div class="sl-exp"><div class="sl-exp-t"><span>EXP</span><span>' + S.exp + ' / ' + need(S.level) + '</span></div><div class="sl-bar"><i style="width:' + pct(S.exp, need(S.level)) + '%"></i></div></div>' +
+    '<div class="sl-chips">' +
+    '<button class="sl-chip" onclick="go(\'inv\')">' + IC.coin + '<span><b class="sl-gold">' + n0(S.gold) + '</b><small>Gold</small></span></button>' +
+    '<button class="sl-chip" onclick="openStreak()">' + IC.flame + '<span><b>' + S.streak + '</b><small>Day streak' + (S.hard ? ' · Hard' : '') + '</small></span></button>' +
+    '</div></section>';
+
+  h += proofView();
+  // stats
+  var left = S.points - pendingSum();
+  h += '<section class="sl-win"><div class="sl-win-title">STATS</div>' +
+    '<div class="sl-points"><span class="sl-label">Points to assign</span><b class="' + (left > 0 ? 'is-live' : '') + '">' + left + '</b></div>';
+  for (var i = 0; i < STAT_KEYS.length; i++) {
+    var k = STAT_KEYS[i], st = S.stats[k], p = S.pending[k] || 0, gr = gearOf(k);
+    h += '<div class="sl-stat"><div class="sl-hex">' + k + '</div><div><div class="sl-stat-n">' + STATS[k].n + '</div><div class="sl-stat-d">' + STATS[k].d + (gr ? ' · <span class="sl-gold">gear +' + gr + '</span>' : '') + '</div>' +
+      '<div class="sl-bar"><i style="width:' + st.xp + '%"></i></div></div>' +
+      '<div class="sl-stat-v">' + (st.v + p + gr) + '<em>' + (p ? '+' + p : '') + '</em></div>' +
+      '<div class="sl-pm"><button onclick="pm(\'' + k + '\',-1)"' + (p ? '' : ' disabled') + ' aria-label="Less">&minus;</button>' +
+      '<button class="' + (left > 0 ? 'is-on' : '') + '" onclick="pm(\'' + k + '\',1)"' + (left > 0 ? '' : ' disabled') + ' aria-label="More">+</button></div></div>';
+  }
+  if (S.points > 0) {
+    h += '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="S.pending={};render()">Reset</button>' +
+      '<button class="sl-btn" onclick="confirmPoints()"' + (pendingSum() ? '' : ' disabled style="opacity:.4"') + '>Confirm</button></div>';
+  } else {
+    h += '<div class="sl-stat-hint">Each quest trains one stat (the thin bar). Level up for 3 free points.</div>';
+  }
+  h += '</section>';
+
+  // rank
+  var ri = RANKS.indexOf(r);
+  h += '<section class="sl-win"><div class="sl-win-title">RANK</div><div class="sl-ranks">';
+  for (var j = 0; j < RANKS.length; j++) {
+    h += '<div class="sl-rank' + (j < ri ? ' is-past' : '') + (j === ri ? ' is-now' : '') + '">' + RANKS[j] + '</div>';
+  }
+  h += '</div><div class="sl-rank-note">' + (r === 'S' ? 'Highest rank reached.' : 'Rank ' + RANKS[ri + 1] + ' at level ' + Rules.ranks(PLAN)[RANKS[ri + 1]] + '. Quests get harder with each rank.') + '</div></section>';
+  return h + '</div>';
+}
+
+function questRow(q) {
+  var cls = 'sl-q' + (q.done ? ' is-done' : '') + (q.failed ? ' is-fail' : '');
+  var prog = '', bar = '', ctrl = '';
+  var got = '<span class="sl-src is-ok">Cleared · +' + q.exp + ' EXP and +' + q.gold + ' Gold received</span>';
+  if (q.kind === 'tap') {
+    prog = q.done ? '[1/1]' : '[0/1]';
+    ctrl = q.done ? got : '<span class="sl-src">Tap when you have done it.</span><button class="sl-btn sl-btn-sm" onclick="tapDone(\'' + q.id + '\')">Done</button>';
+  }
+  if (q.kind === 'count') {
+    prog = '[' + q.val + '/' + q.goal + ']';
+    bar = '<div class="sl-bar"><i style="width:' + pct(q.val, q.goal) + '%"></i></div>';
+    if (q.done) { ctrl = got; } else {
+      ctrl = '<span class="sl-src">' + (q.goal - q.val) + q.unit + ' to go</span>' +
+        '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="cnt(\'' + q.id + '\',-' + q.steps[0] + ')"' + (q.val ? '' : ' disabled style="opacity:.35"') + '>&minus;' + q.steps[0] + '</button>';
+      for (var i = 0; i < q.steps.length; i++) {
+        ctrl += '<button class="sl-btn sl-btn-sm" onclick="cnt(\'' + q.id + '\',' + q.steps[i] + ')">+' + q.steps[i] + '</button>';
+      }
+    }
+  }
+  if (q.kind === 'timer') {
+    var tl = timerLeft(q);
+    prog = '[' + Math.round((q.goal - tl) / 60) + '/' + Math.round(q.goal / 60) + ' min]';
+    bar = '<div class="sl-bar"><i id="tbar-' + q.id + '" style="width:' + pct(q.goal - tl, q.goal) + '%"></i></div>';
+    if (q.done) { ctrl = got; } else {
+      ctrl = '<span class="sl-timer" id="t-' + q.id + '">' + mmss(tl) + '</span>' +
+        '<button class="sl-btn sl-btn-sm" id="tb-' + q.id + '" onclick="timerToggle(\'' + q.id + '\')">' + timerLabel(q) + '</button>';
+    }
+  }
+  if (q.kind === 'health') {
+    var hv = S.health[q.src] || 0;
+    var fmt = q.src === 'sleep' ? hm : (q.src === 'steps' ? n0 : function (x) { return x + ' min'; });
+    if (S.health.synced) {
+      prog = '[' + fmt(hv) + '/' + fmt(q.goal) + ']';
+      bar = '<div class="sl-bar"><i style="width:' + pct(hv, q.goal) + '%"></i></div>';
+      ctrl = q.done ? got : '<span class="sl-src">From Health · synced ' + S.health.at + '. Clears by itself.</span><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="openSync()">Sync</button>';
+    } else {
+      prog = '[&mdash;/' + fmt(q.goal) + ']';
+      bar = '<div class="sl-bar"><i style="width:0%"></i></div>';
+      ctrl = '<span class="sl-src is-warn">No Health numbers yet today.</span><button class="sl-btn sl-btn-sm" onclick="openSync()">Sync</button>';
+    }
+  }
+  if (q.kind === 'screen') {
+    var un = q.unit || ' min';
+    if (q.typed === null || q.typed === undefined) {
+      prog = '[&mdash;/' + q.goal + un + ']';
+      bar = '<div class="sl-bar"><i style="width:0%"></i></div>';
+      ctrl = '<input class="sl-num" type="number" inputmode="numeric" min="0" placeholder="' + esc(un.trim()) + '" value="' + esc(q.draft || '') + '" oninput="Q(\'' + q.id + '\').draft=this.value" aria-label="' + esc(un.trim()) + ' today">' +
+        '<span class="sl-unit">' + esc(q.hint || 'from Settings › Screen Time, in the evening') + '</span>' +
+        '<button class="sl-btn sl-btn-sm" onclick="logScreen(\'' + q.id + '\')">Log</button>';
+    } else {
+      prog = '[' + q.typed + '/' + q.goal + un + ']';
+      bar = '<div class="sl-bar"><i style="width:' + (q.goal ? pct(q.typed, q.goal) : (q.typed ? 100 : 0)) + '%"></i></div>';
+      ctrl = q.done ? '<span class="sl-src is-ok">' + (q.goal - q.typed ? (q.goal - q.typed) + un + ' under the limit' : 'At the limit') + ' · +' + q.exp + ' EXP and +' + q.gold + ' Gold received</span>'
+        : '<span class="sl-src is-bad">' + (q.typed - q.goal) + un + ' over the limit. Not cleared today.</span>';
+      ctrl += '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="retype(\'' + q.id + '\')">Change</button>';
+    }
+  }
+  if (q.kind === 'quit') {
+    prog = '[' + q.clean + ' clean day' + (q.clean === 1 ? '' : 's') + ']';
+    ctrl = q.done ? '<span class="sl-src is-ok">Clean today · +' + q.exp + ' EXP and +' + q.gold + ' Gold received</span>'
+      : '<button class="sl-btn sl-btn-sm" onclick="cleanDay(\'' + q.id + '\')">Clean today</button>' +
+        '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="craving(\'' + q.id + '\')">Craving</button>' +
+        '<button class="sl-link" onclick="askSlip(\'' + q.id + '\')">I slipped</button>';
+  }
+  return '<div class="' + cls + '"><div class="sl-q-top"><span class="sl-q-name">' + qName(q) + '</span><span class="sl-q-prog">' + prog + '</span>' +
+    (q.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
+    '<div class="sl-q-meta">' + (q.hidden ? '<span class="sl-kind is-lock">' + IC.lock + 'HIDDEN</span>' : '') + '<span class="sl-kind">' + (q.kind === 'screen' && q.unit && q.unit !== ' min' ? 'TYPED IN' : KIND[q.kind]) + '</span>' +
+    (q.min ? '<span class="sl-kind is-min">MIN</span>' : '') + '<span>+' + q.exp + ' EXP · ' + q.stat + '</span><span class="sl-gold">+' + q.gold + ' G</span></div>' +
+    bar + '<div class="sl-q-ctrl">' + ctrl + '</div></div>';
+}
+// hidden quests and routines show their cover name until the PIN is entered
+function qName(q) {
+  if (!q.hidden) { return esc(q.name); }
+  if (!S.pinOpen) { return esc(q.cover); }
+  var rn = realName(q);
+  return (rn ? esc(rn) + ' <span class="qs-cover">(' + esc(q.cover) + ')</span>' : esc(q.cover) + ' <span class="qs-cover">(no real name)</span>') +
+    '<button class="ap-rename" onclick="renameAsk(\'' + q.id + '\')">rename</button>';
+}
+/* the real name of a hidden quest or routine: typed on this phone, kept on this phone */
+function renameAsk(id) {
+  var cur = Store.priv.names[id] || '';
+  sheet('REAL NAME', '<p class="sl-sys" style="text-align:left">Only on this phone. The online store, the code and the office only see the cover name.</p>' +
+    '<label class="ap-field"><input id="ap-rn" maxlength="40" value="' + esc(cur) + '" autocomplete="off"></label>' +
+    '<div class="sl-row2" style="margin-top:14px"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="renameSave(\'' + id + '\')">Save</button></div>');
+}
+function renameSave(id) {
+  var v = document.getElementById('ap-rn').value.trim();
+  if (v) { Store.priv.names[id] = v; } else { delete Store.priv.names[id]; }
+  Store.savePriv(); closeOv(); render(); toast('SAVED ON THIS PHONE');
+}
+function minState() { return Rules.minState(S); }
+var SLOTS = [['am', 'MORNING', 'until 10:00'], ['mid', 'LUNCH', '12:00 to 14:00'], ['pm', 'EVENING', 'from 18:00']];
+function nowSlot() { var h = +Rules.timeKey().slice(0, 2); return h < 11 ? 'am' : (h < 16 ? 'mid' : 'pm'); }
+
+function startView() {
+  var left = 0;
+  for (var i = 0; i < S.start.length; i++) { if (!S.start[i].done) { left++; } }
+  if (!left) { return ''; }
+  var h = '<section class="sl-win"><div class="sl-win-title">STARTING QUESTS</div><p class="sl-sys">One time only. They set you up for the Daily Quest.</p>' +
+    '<div class="sl-goal-h"><span class="sl-label">Once</span><span>' + (S.start.length - left) + ' of ' + S.start.length + ' done</span></div>';
+  for (var j = 0; j < S.start.length; j++) {
+    var s = S.start[j];
+    h += '<div class="sl-q' + (s.done ? ' is-done' : '') + '"><div class="sl-q-top"><span class="sl-q-name">' + esc(s.name) + '</span>' + (s.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
+      '<div class="sl-q-meta"><span class="sl-kind">ONCE</span><span>+' + s.exp + ' EXP</span>' + (s.gold ? '<span class="sl-gold">+' + s.gold + ' G</span>' : '') + '</div>' +
+      '<div class="sl-q-ctrl">' + (s.done ? '<span class="sl-src is-ok">Done · +' + s.exp + ' EXP received</span>'
+        : '<span class="sl-src">' + esc(s.how) + '</span><button class="sl-btn sl-btn-sm" onclick="startDone(\'' + s.id + '\')">Done</button>') + '</div></div>';
+  }
+  return h + '</section>';
+}
+function routinesView() {
+  var h = '<section class="sl-win"><div class="sl-win-title">ROUTINES</div>', today = 0;
+  for (var i = 0; i < S.routines.length; i++) {
+    var r = S.routines[i];
+    if (!r.due) { continue; }
+    today++;
+    h += '<div class="sl-q' + (r.done ? ' is-done' : '') + '"' + (today === 1 ? ' style="border-top:0;padding-top:2px"' : '') + '><div class="sl-q-top"><span class="sl-q-name">' + qName(r) + '</span>' + (r.done ? '<span class="sl-clear">CLEAR</span>' : '') + '</div>' +
+      '<div class="sl-q-meta"><span class="sl-kind is-lock">' + IC.lock + 'ROUTINE</span><span>' + r.daysText + ' · reminder ' + r.time + '</span><span>+5 EXP</span></div>' +
+      '<div class="sl-q-ctrl">' + (r.done ? '<span class="sl-src is-ok">Done · +5 EXP received' + (r.ask && Store.priv.picks[r.id] ? ' · ' + esc(Store.priv.picks[r.id].v) : '') + '</span>'
+        : '<span class="sl-src">' + (r.ask && Store.priv.picks[r.id] ? 'Last time: ' + esc(Store.priv.picks[r.id].v) + '. Pick another one.' : 'Tap when it is done.') + '</span><button class="sl-btn sl-btn-sm" onclick="rDone(\'' + r.id + '\')">Done</button>') + '</div></div>';
+  }
+  if (!today) { h += '<div class="sl-empty"><b>No routines today</b>The next one is listed below.</div>'; }
+  var later = '';
+  for (var j = 0; j < S.routines.length; j++) {
+    var l = S.routines[j];
+    if (!l.due) { later += '<div class="qs-later-r"><span>' + qName(l) + '</span><small>' + l.daysText + ' · next ' + l.next + '</small></div>'; }
+  }
+  if (later) { h += '<div class="qs-later"><span class="sl-label">Not today</span>' + later + '</div>'; }
+  return h + '<div class="sl-foot">Routines give a little EXP. They are not part of the streak or Hard Mode, and a missed one costs nothing.</div></section>';
+}
+function timerLabel(q) { return q.runAt ? 'Pause' : (q.left < q.goal ? 'Resume' : 'Start'); }
+/* a timer keeps running when the app is closed: it stores when it started */
+function timerLeft(q) { return q.runAt ? Math.max(0, q.left - Math.floor((Date.now() - q.runAt) / 1000)) : q.left; }
+
+function viewQuests() {
+  var done = 0;
+  for (var i = 0; i < S.quests.length; i++) { if (S.quests[i].done) { done++; } }
+  var all = S.quests.length > 0 && done === S.quests.length, mn = minState(), ns = nowSlot();
+  var h = '<div class="sl-page"><div class="sl-head">' +
+    '<div class="sl-head-l"><button class="sl-icon-btn" onclick="togglePin()" aria-label="' + (S.pinOpen ? 'Hide the real names' : 'Show the real names') + '">' + (S.pinOpen ? IC.unlock : IC.lock) + '</button></div>' +
+    '<div class="sl-head-t">DAILY QUEST</div></div>' + bannerView() +
+    '<div class="qs-bar"><button class="sl-streak" onclick="openStreak()"><span class="sl-streak-l">' + IC.flame + '<b>' + S.streak + '</b> day streak</span>' +
+    '<span class="sl-streak-r"><i class="sl-dot' + (S.hard ? ' is-red' : '') + '"></i>Hard ' + (S.hard ? 'on' : 'off') + ' ›</span></button>' +
+    '<button class="sl-btn sl-btn-ghost" onclick="craving()">Craving</button></div>' +
+    startView();
+
+  if (S.penalty && !S.penDone) {
+    var pq = S.pen || Rules.penaltyQuest(PLAN), pd = 0, gl = '';
+    for (var pi = 0; pi < pq.goals.length; pi++) {
+      if (pq.goals[pi].done) { pd++; }
+      gl += '<label class="ap-pen-goal"><input type="checkbox"' + (pq.goals[pi].done ? ' checked' : '') + ' onchange="penGoal(' + pi + ',this.checked)">' + esc(pq.goals[pi].name) + '</label>';
+    }
+    h += '<section class="sl-win is-red"><div class="sl-win-title">PENALTY QUEST</div>' +
+      '<div class="sl-q is-pen" style="border-top:0;padding-top:4px"><div class="sl-q-top"><span class="sl-q-name">' + esc(pq.name) + '</span><span class="sl-q-prog" style="color:#ff9aaa">[' + pd + '/' + pq.goals.length + ']</span></div>' +
+      '<div class="sl-q-meta"><span class="sl-kind">PENALTY</span><span>Before ' + Rules.PEN_BY + ' · no EXP</span></div>' + gl +
+      '<div class="sl-q-ctrl"><span class="sl-src is-bad">' + (S.penLate ? 'Too late: the streak went back to 0.' : 'If not done by ' + Rules.PEN_BY + ': the streak goes back to 0.') + '</span>' +
+      '<button class="sl-btn sl-btn-red sl-btn-sm" onclick="penDone()"' + (pd < pq.goals.length ? ' disabled style="opacity:.4"' : '') + '>Done</button></div></div></section>';
+  }
+
+  h += '<section class="sl-win"><div class="sl-win-title">QUEST INFO</div>' +
+    '<p class="sl-sys">[Daily Quest: <b>Preparations to grow stronger</b> has arrived.]</p>' +
+    '<div class="qs-prog"><div class="' + (mn[0] === mn[1] ? 'is-ok' : '') + '"><span class="sl-label">Minimum</span><b>' + mn[0] + '/' + mn[1] + '</b><small>' + (mn[0] === mn[1] ? 'Streak safe today' : 'The MIN goals keep the streak') + '</small></div>' +
+    '<div class="' + (all ? 'is-ok' : '') + '"><span class="sl-label">Full clear</span><b>' + done + '/' + S.quests.length + '</b><small>' + (S.claimed ? 'Reward claimed' : 'Everything: +50 Gold') + '</small></div></div>';
+  for (var s = 0; s < SLOTS.length; s++) {
+    var sl = SLOTS[s], rows = '';
+    for (var j = 0; j < S.quests.length; j++) { if (S.quests[j].slot === sl[0]) { rows += questRow(S.quests[j]); } }
+    if (!rows) { continue; }
+    h += '<div class="qs-slot' + (sl[0] === ns ? ' is-now' : '') + '"><span>' + sl[1] + '</span><small>' + sl[2] + '</small>' + (sl[0] === ns ? '<i>NOW</i>' : '') + '</div>' + rows;
+  }
+
+  if (all && !S.claimed) {
+    h += '<div class="sl-claim"><button class="sl-btn sl-btn-wide" onclick="claim()">Claim reward</button></div>';
+  } else if (S.claimed) {
+    h += '<div class="sl-claimed">Today\'s Daily Quest is complete.<br>The next one arrives at 00:00.</div>';
+  }
+  if (!S.quests.length) { h += '<div class="sl-empty"><b>No quests today</b>The plan has nothing for today.</div>'; }
+  h += '<button class="qs-add" onclick="hbStart()">+ Hidden quest</button>';
+  h += '<div class="sl-foot">Resets in <b id="sl-reset">' + toMidnight() + '</b></div>';
+  if (S.hard) {
+    h += '<div class="sl-foot is-red">WARNING: If the minimum quest is not cleared, an appropriate penalty will follow.</div>';
+  } else {
+    h += '<div class="sl-foot">Busy day? Clear the ' + mn[1] + ' MIN goals and the streak is kept. Hard Mode is off.</div>';
+  }
+  return h + '</section>' + routinesView() + '</div>';
+}
+
+function eqSlots(list) {
+  var h = '';
+  for (var i = 0; i < list.length; i++) {
+    var sl = list[i], id = S.equip[sl], it = id ? ITEMS[id] : null;
+    h += '<button class="eq-slot' + (id ? ' is-full' : '') + (S.eqSlot === sl ? ' is-sel' : '') + '"' + (it ? ' style="--rc:' + RC[it.r] + '"' : '') +
+      ' onclick="selSlot(\'' + sl + '\')" aria-label="' + SLOT_W[sl] + '">' + iconOf(id, sl) + '<small>' + SLOT_N[sl] + '</small>' +
+      (it ? '<i class="eq-r">' + it.r + '</i>' : '') + '</button>';
+  }
+  return h;
+}
+function eqDetail() {
+  var id = S.eqItem, it = id ? ITEMS[id] : null;
+  if (!it) {
+    return '<div class="eq-detail is-empty">' + (S.eqSlot
+      ? SLOT_W[S.eqSlot] + ' is empty. Pick something for it in the bag below.'
+      : 'Tap a slot or an item. What you equip shows on your hunter at once.') + '</div>';
+  }
+  var on = S.equip[it.slot] === id;
+  return '<div class="eq-detail" style="--rc:' + RC[it.r] + '"><div class="eq-ic">' + iconOf(id) + '</div>' +
+    '<div class="eq-txt"><b>' + it.n + '</b><span>' + it.r + '-Rank · ' + SLOT_W[it.slot] + ' · ' + bonusText(it.b) + '</span><small>' + it.d + '</small></div>' +
+    (on ? '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="unequip(\'' + id + '\')">Take off</button>'
+        : '<button class="sl-btn sl-btn-sm" onclick="equip(\'' + id + '\')">Equip</button>') + '</div>';
+}
+function gearLine() {
+  var t = [];
+  for (var i = 0; i < STAT_KEYS.length; i++) { var g = gearOf(STAT_KEYS[i]); if (g) { t.push(STAT_KEYS[i] + ' +' + g); } }
+  return t.length ? 'Gear bonus: <b>' + t.join(' · ') + '</b>' : 'No gear bonus yet.';
+}
+function bagView() {
+  var list = [];
+  for (var i = 0; i < S.bag.length; i++) { if (ITEMS[S.bag[i]] && fitOk(S.bag[i]) && (!S.eqSlot || ITEMS[S.bag[i]].slot === S.eqSlot)) { list.push(S.bag[i]); } }
+  var h = '<section class="sl-win"><div class="sl-win-title">BAG</div><div class="bag-h"><span class="sl-label">' + (S.eqSlot ? SLOT_W[S.eqSlot] : 'All gear') + ' · ' + list.length + '</span>' +
+    (S.eqSlot ? '<button class="bag-all" onclick="selSlot(null)">Show all</button>' : '') + '</div>';
+  if (!list.length) {
+    h += '<div class="sl-empty"><b>Nothing for this slot yet</b>Chests can drop it.</div>';
+  } else {
+    h += '<div class="bag-grid">';
+    for (var j = 0; j < list.length; j++) {
+      var id = list[j], it = ITEMS[id], on = S.equip[it.slot] === id;
+      h += '<button class="bag-it' + (S.eqItem === id ? ' is-sel' : '') + '" style="--rc:' + RC[it.r] + '" onclick="selItem(\'' + id + '\')">' +
+        (on ? '<i class="bag-on">ON</i>' : '') + '<i class="eq-r">' + it.r + '</i>' + iconOf(id) + '<span>' + it.n + '</span></button>';
+    }
+    h += '</div>';
+  }
+  return h + '</section>';
+}
+function selSlot(sl) {
+  if (sl === null || S.eqSlot === sl) { S.eqSlot = null; S.eqItem = null; }
+  else { S.eqSlot = sl; S.eqItem = S.equip[sl] || null; }
+  render();
+}
+function selItem(id) { S.eqItem = id; render(); }
+function equip(id) {
+  var it = ITEMS[id];
+  if (!it || !fitOk(id)) { toast('NOT AVAILABLE'); return; }
+  S.equip[it.slot] = id; S.eqItem = id;
+  render();
+  var v = document.getElementById('sl-view');
+  if (v.scrollTo) { v.scrollTo({ top: 0, behavior: 'smooth' }); } else { v.scrollTop = 0; }
+  if (window.Hero) { window.Hero.flash(it.slot); }
+  toast('EQUIPPED');
+}
+/* fit check (mockup only): puts on every item by itself, one after the other, on a bare hunter */
+var fitId = null;
+function fitCheck() {
+  var ids = Object.keys(ITEMS).filter(fitOk), n = 0;
+  clearInterval(fitId);
+  function step() {
+    if (n >= ids.length) { clearInterval(fitId); fitId = null; toast('FIT CHECK DONE'); return; }
+    var id = ids[n], it = ITEMS[id]; n++;
+    S.equip = { head: null, chest: null, hands: null, legs: null, feet: null, back: null, main: null, off: null, neck: null, ring: null };
+    S.equip[it.slot] = id; S.eqItem = id; S.tab = 'inv';
+    render();
+    if (window.Hero) { window.Hero.flash(it.slot); }
+    toast(esc(it.n) + ' (' + n + '/' + ids.length + ')');
+  }
+  go('inv'); step();
+  fitId = setInterval(step, 2400);
+}
+function unequip(id) {
+  S.equip[ITEMS[id].slot] = null;
+  render(); toast('TAKEN OFF');
+}
+
+function viewInv() {
+  var h = '<div class="sl-page"><div class="sl-head"><div class="sl-head-t">INVENTORY</div></div>' +
+    '<section class="sl-win"><div class="sl-win-title">' + esc(S.name) + '</div>' +
+    '<div class="eq-wrap"><div class="eq-stage" id="hero-stage"><div class="eq-fallback">Loading the 3D hunter...<small>The first time takes a few seconds.</small></div></div>' +
+    '<div class="eq-col is-l">' + eqSlots(SLOT_L) + '</div><div class="eq-col is-r">' + eqSlots(SLOT_R) + '</div>' +
+    '<div class="eq-hint">Drag to turn</div></div>' +
+    '<div class="eq-bonus">' + gearLine() + '</div>' + eqDetail() + '</section>' +
+    bagView() +
+    '<section class="sl-win"><div class="sl-win-title">GOLD</div><div class="sl-goldbig">' + IC.coin + '<b>' + n0(S.gold) + '</b><span>GOLD</span></div></section>' +
+    '<section class="sl-win"><div class="sl-win-title">CHESTS</div>';
+  if (S.chests.length === 0) {
+    h += '<div class="sl-empty"><b>No chests to open</b>You get one at every level-up, and at streak days 7, 14, 30 and 66.</div>';
+  } else {
+    for (var i = 0; i < S.chests.length; i++) {
+      h += '<div class="sl-chest-row">' + chestSvg('') + '<div><b>' + S.chests[i].tier + ' Chest</b><small>From ' + esc(S.chests[i].from) + '</small></div>' +
+        '<button class="sl-btn sl-btn-sm" onclick="openChest(' + i + ')">Open</button></div>';
+    }
+  }
+  if (S.opened.length) {
+    h += '<div class="sl-log">Last opened: ' + S.opened[0].tier + ' Chest, +' + S.opened[0].gold + ' Gold</div>';
+  }
+  h += '</section></div>';
+  return h;
+}
+
+function viewShop() {
+  return '<div class="sl-page"><div class="sl-head"><div class="sl-head-t">SHOP</div></div>' +
+    '<section class="sl-win"><div class="sl-win-title">SHOP</div>' +
+    '<div class="sl-goldbig" style="padding:0 0 4px">' + IC.coin + '<b style="font-size:30px">' + n0(S.gold) + '</b><span>GOLD</span></div>' +
+    '<div class="sl-empty"><b>The shop is empty for now</b>The System will stock it in a later update. Your gold stays yours until then.</div>' +
+    '<div class="sl-shelves">' +
+    '<div class="sl-shelf">' + IC.hanger + 'Clothing<small>LATER</small></div>' +
+    '<div class="sl-shelf">' + IC.paw + 'Pets<small>LATER</small></div>' +
+    '<div class="sl-shelf">' + IC.crown + 'Titles<small>LATER</small></div>' +
+    '<div class="sl-shelf">' + chestSvg('') .replace('<svg ', '<svg style="width:40px;height:34px;opacity:.55" ') + 'Chests<small>LATER</small></div>' +
+    '</div></section></div>';
+}
+
+/* ================= actions ================= */
+function toast(t) {
+  var el = document.getElementById('sl-toast');
+  el.innerHTML = t; el.classList.add('is-on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(function () { el.classList.remove('is-on'); }, 1600);
+}
+
+function gain(exp, stat) {
+  var r = Rules.gain(PLAN, S, exp, stat);
+  if (r.statUp) { setTimeout(function () { toast(r.statUp + ' +1'); }, 1700); }
+  if (r.to > r.from) {
+    setTimeout(function () { showLevelUp(r.from, r.to, r.oldRank); }, 450);
+    // a new rank: from today the quests get harder; today's progress is kept
+    if (r.rank !== r.oldRank) { Rules.refresh(PLAN, S, S.day); }
+  }
+}
+
+function complete(q) {
+  if (!q || q.done) { return; }
+  q.done = true;
+  S.gold += q.gold;
+  toast('+' + q.exp + ' EXP · +' + q.gold + ' GOLD');
+  gain(q.exp, q.stat);
+  checkMin();
+  render();
+}
+// the minimum quest: when the MIN goals are cleared, today counts for the streak
+function checkMin() {
+  var k = Rules.keepMin(S);
+  if (!k) { return; }
+  if (k.mile) { S.chests.push({ tier: rankOf(S.level) + '-Rank', from: 'the ' + S.streak + '-day streak' }); }
+  setTimeout(function () { toast('MINIMUM CLEARED · STREAK ' + S.streak + (k.mile ? ' · CHEST' : '')); }, 1800);
+}
+function cleanDay(id) { var q = Q(id); if (!q || q.done) { return; } q.clean += 1; S.clean[q.id] = q.clean; complete(q); }
+function startDone(id) {
+  var s = null, left = 0;
+  for (var i = 0; i < S.start.length; i++) { if (S.start[i].id === id) { s = S.start[i]; } }
+  if (!s || s.done) { return; }
+  s.done = true;
+  for (var j = 0; j < S.start.length; j++) { if (!S.start[j].done) { left++; } }
+  if (s.gold) { S.gold += s.gold; }
+  toast('+' + s.exp + ' EXP' + (s.gold ? ' · +' + s.gold + ' GOLD' : ''));
+  gain(s.exp, null);
+  if (!left) {
+    S.chests.push({ tier: 'E-Rank', from: 'the starting quests' });
+    setTimeout(function () { toast('STARTING QUESTS DONE · CHEST'); }, 1700);
+  }
+  render();
+}
+function rDone(id, pick) {
+  for (var i = 0; i < S.routines.length; i++) {
+    var r = S.routines[i];
+    if (r.id !== id || r.done) { continue; }
+    // a routine that asks (for example where): the answer and the last one stay on this phone
+    if (r.ask && pick === undefined) {
+      var last = Store.priv.picks[r.id], b = '';
+      for (var j = 0; j < r.ask.length; j++) {
+        b += '<button class="sl-btn' + (last && last.v === r.ask[j] ? ' sl-btn-ghost' : '') + '" onclick="rDone(\'' + r.id + '\',' + j + ')">' + esc(r.ask[j]) + '</button>';
+      }
+      sheet('ROUTINE', '<p class="sl-sys" style="text-align:left">' + (last ? 'Last time: <b>' + esc(last.v) + '</b> (' + esc(last.d) + '). Pick another one this time.' : 'Which one this time?') + '</p>' +
+        '<div class="ap-pick">' + b + '</div><p class="sl-foot">Kept on this phone only.</p>');
+      return;
+    }
+    if (r.ask && pick !== undefined) { Store.priv.picks[r.id] = { v: r.ask[pick], d: S.day }; Store.savePriv(); closeOv(); }
+    r.done = true; S.gold += 2; toast('+5 EXP · ROUTINE'); gain(5, r.stat);
+  }
+  render();
+}
+
+/* craving: a 5-minute timer to ride it out */
+var cravId = null, cravLeft = 300, cravAt = 0, CR_C = 2 * Math.PI * 54;
+function craving(id) {
+  cravLeft = 300; cravAt = Date.now();
+  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">CRAVING</div>' +
+    '<p class="sl-sys">[Hold on. A craving rises, peaks and fades within minutes.]</p>' +
+    '<div class="cr-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="cr-bg"/><circle id="cr-arc" cx="60" cy="60" r="54" class="cr-fg" stroke-dasharray="' + CR_C.toFixed(1) + '" stroke-dashoffset="0"/></svg>' +
+    '<b id="cr-t">05:00</b><small id="cr-b">Breathe in</small></div>' +
+    '<ul class="sl-rw" id="cr-tips"><li>Drink a glass of water</li><li>Walk to another room</li><li>Slow breaths: in for 4, out for 6</li></ul>' +
+    '<div class="sl-row2" id="cr-btns"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Stop</button>' +
+    '<button class="sl-btn sl-btn-ghost" onclick="askSlip(' + (id ? '\'' + id + '\'' : 'null') + ')">I slipped</button></div></section></div>');
+  clearInterval(cravId);
+  cravId = setInterval(cravTick, 1000);
+}
+function cravTick() {
+  cravLeft = Math.max(0, 300 - Math.floor((Date.now() - cravAt) / 1000 * (window.LRPG_FAST || 1)));
+  var t = document.getElementById('cr-t'), a = document.getElementById('cr-arc'), b = document.getElementById('cr-b');
+  if (!t) { clearInterval(cravId); return; }
+  t.textContent = mmss(cravLeft);
+  a.setAttribute('stroke-dashoffset', (CR_C * (1 - cravLeft / 300)).toFixed(1));
+  b.textContent = (Math.floor(cravLeft / 40) % 2) ? 'Breathe out' : 'Breathe in';
+  if (cravLeft === 0 && document.getElementById('cr-btns')) {
+    clearInterval(cravId);
+    b.textContent = 'Passed';
+    document.getElementById('cr-tips').innerHTML = '<li>' + IC.flame + 'You held. The craving passed, and today can still be clean.</li>';
+    document.getElementById('cr-btns').innerHTML = '<button class="sl-btn" style="grid-column:1/-1" onclick="cravDone()">+10 EXP · Sense</button>';
+  }
+}
+function cravDone() { closeOv(); toast('+10 EXP · CRAVING BEATEN'); gain(10, 'SEN'); render(); }
+function askSlip(id) {
+  var q = id ? Q(id) : null;
+  if (!q) { for (var i = 0; i < S.quests.length; i++) { if (S.quests[i].kind === 'quit') { q = S.quests[i]; break; } } }
+  if (!q) { closeOv(); return; }
+  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">SYSTEM</div>' +
+    '<p class="sl-sys" style="font-size:15px">Log a slip on <b>' + qName(q) + '</b>?<br>The clean-day counter starts again at 0. Your level, EXP and streak stay as they are.</p>' +
+    '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="slip(\'' + q.id + '\')">Log slip</button></div></section></div>');
+}
+function slip(id) {
+  var q = Q(id); q.clean = 0; S.clean[q.id] = 0;
+  if (q.done) { q.done = false; S.gold = Math.max(0, S.gold - q.gold); }
+  closeOv(); toast('SLIP LOGGED · START AGAIN TOMORROW'); render();
+}
+
+/* PIN: shows the real names of hidden quests and routines on this phone */
+var pinBuf = '', pinNew = null;
+function togglePin() {
+  if (S.pinOpen) { S.pinOpen = false; toast('REAL NAMES HIDDEN'); render(); return; }
+  pinBuf = ''; pinNew = null;
+  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'], k = '';
+  for (var i = 0; i < keys.length; i++) {
+    k += keys[i] === '' ? '<span></span>' : '<button class="pin-k" onclick="pinKey(\'' + keys[i] + '\')" aria-label="' + (keys[i] === 'del' ? 'Delete' : keys[i]) + '">' + (keys[i] === 'del' ? '&larr;' : keys[i]) + '</button>';
+  }
+  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win" id="pin-win"><div class="sl-win-title">PIN</div>' +
+    '<p class="sl-sys">Type your PIN to show the real names of hidden quests and routines. They hide again when you tap the lock.</p>' +
+    '<div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div><div class="pin-msg" id="pin-msg">' +
+    (DEMO ? 'Demo PIN: 1234' : (Store.priv.pinHash ? 'Type your PIN.' : 'No PIN yet: choose 4 digits.')) + '</div>' +
+    '<div class="pin-pad">' + k + '</div><div style="margin-top:12px"><button class="sl-btn sl-btn-ghost sl-btn-wide" onclick="closeOv()">Cancel</button></div></section></div>');
+}
+function pinKey(k) {
+  if (k === 'del') { pinBuf = pinBuf.slice(0, -1); } else if (pinBuf.length < 4) { pinBuf += k; }
+  var dots = document.getElementById('pin-dots').children, msg = document.getElementById('pin-msg');
+  for (var i = 0; i < 4; i++) { dots[i].className = i < pinBuf.length ? 'is-on' : ''; }
+  if (pinBuf.length < 4) { return; }
+  var typed = pinBuf; pinBuf = '';
+  for (var j = 0; j < 4; j++) { dots[j].className = ''; }
+  function open() { S.pinOpen = true; closeOv(); toast('REAL NAMES SHOWN'); render(); }
+  function bad(t) {
+    msg.textContent = t; msg.className = 'pin-msg is-bad';
+    var w = document.getElementById('pin-win');
+    w.classList.remove('pin-bad'); void w.offsetWidth; w.classList.add('pin-bad');
+  }
+  if (DEMO) { if (typed === '1234') { open(); } else { bad('Wrong PIN. Try again.'); } return; }
+  // the PIN is kept on this phone only, as a hash
+  Store.sha256('lrpg-pin:' + typed).then(function (h) {
+    if (!Store.priv.pinHash) {
+      if (pinNew === null) { pinNew = h; msg.textContent = 'Type the same 4 digits again.'; msg.className = 'pin-msg'; return; }
+      if (pinNew !== h) { pinNew = null; bad('Not the same. Choose 4 digits again.'); return; }
+      Store.priv.pinHash = h; Store.savePriv(); toast('PIN SET'); open(); return;
+    }
+    if (h === Store.priv.pinHash) { open(); } else { bad('Wrong PIN. Try again.'); }
+  }, function () { bad('This browser cannot check a PIN.'); });
+}
+
+/* hidden-quest builder: template, names, settings, check */
+function hbStart() { S.hb = { step: 1, tpl: null, real: '', cover: '', stat: 'SEN', slot: 'pm', target: '' }; drawHb(false); }
+function hbSet(k, v) { S.hb[k] = v; drawHb(true); }
+function hbGo(d) { S.hb.step += d; drawHb(true); }
+function hbChips(key, list) {
+  var h = '<div class="hb-chips">';
+  for (var i = 0; i < list.length; i++) {
+    h += '<button class="hb-chip' + (S.hb[key] === list[i][0] ? ' is-on' : '') + '" onclick="hbSet(\'' + key + '\',\'' + list[i][0] + '\')">' + list[i][1] + '</button>';
+  }
+  return h + '</div>';
+}
+function hbStart0(b) { var n = parseInt(b.target, 10); return isNaN(n) || n < 1 ? (b.tpl === 'timer' ? 10 : 10) : n; }
+function drawHb(still) {
+  var b = S.hb, body = '', nav = '', dots = '';
+  for (var d = 1; d <= 4; d++) { dots += '<i class="' + (b.step >= d ? 'is-on' : '') + '"></i>'; }
+  var back = '<button class="sl-btn sl-btn-ghost" onclick="' + (b.step === 1 ? 'closeOv()' : 'hbGo(-1)') + '">' + (b.step === 1 ? 'Cancel' : 'Back') + '</button>';
+  if (b.step === 1) {
+    body = '<p class="sl-sys" style="text-align:left">The real name stays on this phone. The online store, the code and the office only see the cover name and "hidden quest done".</p>' +
+      '<div class="sl-label" style="margin-top:14px">1 · Pick a template</div><div class="sl-modes">';
+    for (var k in TPL) {
+      body += '<button class="sl-mode' + (b.tpl === k ? ' is-on' : '') + '" onclick="hbSet(\'tpl\',\'' + k + '\')"><b>' + TPL[k].n.toUpperCase() + '</b><p>' + TPL[k].d + '</p></button>';
+    }
+    body += '</div>';
+    nav = back + '<button class="sl-btn" onclick="hbGo(1)"' + (b.tpl ? '' : ' disabled style="opacity:.4"') + '>Next</button>';
+  }
+  if (b.step === 2) {
+    body = '<div class="sl-label">2 · Names</div>' +
+      '<label class="hb-f">Real name<small>only on this phone</small><input class="sl-field" maxlength="40" placeholder="What it really is" value="' + esc(b.real) + '" oninput="S.hb.real=this.value" autocomplete="off"></label>' +
+      '<label class="hb-f">Cover name<small>what the screen shows</small><input class="sl-field" maxlength="24" placeholder="For example: Project Shadow" value="' + esc(b.cover) + '" oninput="S.hb.cover=this.value" autocomplete="off"></label>' +
+      hbChips('cover', [['Side quest', 'Side quest'], ['Training B', 'Training B'], ['Night watch', 'Night watch']]);
+    nav = back + '<button class="sl-btn" onclick="hbGo(1)">Next</button>';
+  }
+  if (b.step === 3) {
+    var tgt = '';
+    if (b.tpl === 'quit') { tgt = '<div class="hb-f">Quit date</div>' + hbChips('target', [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['monday', 'Next Monday']]); }
+    if (b.tpl === 'daily') { tgt = '<label class="hb-f">Tiny start<small>so small you cannot fail</small><input class="sl-field" maxlength="30" placeholder="For example: 2 minutes" value="' + esc(b.target) + '" oninput="S.hb.target=this.value"></label>'; }
+    if (b.tpl === 'count') { tgt = '<label class="hb-f">Starting target<small>per day</small><input class="sl-field" type="number" inputmode="numeric" placeholder="10" value="' + esc(b.target) + '" oninput="S.hb.target=this.value"></label>'; }
+    if (b.tpl === 'timer') { tgt = '<label class="hb-f">Starting minutes<small>per day</small><input class="sl-field" type="number" inputmode="numeric" placeholder="10" value="' + esc(b.target) + '" oninput="S.hb.target=this.value"></label>'; }
+    body = '<div class="sl-label">3 · Settings</div><div class="hb-f">Stat it trains</div>' +
+      hbChips('stat', [['STR', 'STR'], ['VIT', 'VIT'], ['AGI', 'AGI'], ['INT', 'INT'], ['SEN', 'SEN']]) +
+      '<div class="hb-f">Time slot</div>' + hbChips('slot', [['am', 'Morning'], ['mid', 'Lunch'], ['pm', 'Evening']]) + tgt;
+    nav = back + '<button class="sl-btn" onclick="hbGo(1)">Next</button>';
+  }
+  if (b.step === 4) {
+    var lad = '', n0v = hbStart0(b), sn = { am: 'Morning', mid: 'Lunch', pm: 'Evening' };
+    for (var r = 0; r < RANKS.length; r++) {
+      var v = b.tpl === 'quit' ? [3, 7, 14, 30, 66, 100][r] + ' d' : (b.tpl === 'daily' ? '+' + r : Math.round(n0v * (1 + r * 0.25)) + (b.tpl === 'timer' ? 'm' : ''));
+      lad += '<div><b>' + RANKS[r] + '</b>' + v + '</div>';
+    }
+    body = '<div class="sl-label">4 · Check</div><dl class="hb-sum">' +
+      '<dt>Shows as</dt><dd>' + esc(b.cover.trim() || 'Hidden quest') + '</dd>' +
+      '<dt>Real name</dt><dd>' + esc(b.real.trim() || '(none)') + ' <span class="qs-cover">only on this phone</span></dd>' +
+      '<dt>Template</dt><dd>' + TPL[b.tpl].n + '</dd>' +
+      '<dt>Stat · slot</dt><dd>' + b.stat + ' · ' + sn[b.slot] + '</dd></dl>' +
+      '<div class="hb-f">' + (b.tpl === 'quit' ? 'Clean-day milestones per rank (each gives a chest)' : (b.tpl === 'daily' ? 'Steps up per rank, from your tiny start' : 'Target per rank')) + '</div>' +
+      '<div class="hb-ladder">' + lad + '</div>';
+    nav = back + '<button class="sl-btn" onclick="hbSave()">Add quest</button>';
+  }
+  sheet('NEW HIDDEN QUEST', '<div class="hb-steps">' + dots + '</div>' + body + '<div class="sl-row2">' + nav + '</div>', still);
+}
+/* a hidden quest: its definition (cover name only) is saved with the game; the real name stays on this phone */
+function hbSave() {
+  var b = S.hb, n = 1, ids = {};
+  (S.custom || []).forEach(function (c) { ids[c.id] = true; });
+  while (ids['h' + n]) { n++; }
+  var id = 'h' + n, st = hbStart0(b), goal = {};
+  var def = { id: id, hidden: true, cover: b.cover.trim() || 'Hidden quest ' + n, tpl: b.tpl, kind: TPL[b.tpl].kind, stat: b.stat, slot: b.slot, exp: 20, gold: 10, created: S.day };
+  for (var r = 0; r < RANKS.length; r++) { goal[RANKS[r]] = Math.round(st * (1 + r * 0.25)); }
+  if (b.tpl === 'quit') { def.from = b.target === 'tomorrow' ? Rules.addDays(S.day, 1) : (b.target === 'monday' ? nextMonday(S.day) : S.day); }
+  if (b.tpl === 'count') { def.goal = goal; def.steps = [1, 5]; }
+  if (b.tpl === 'timer') { for (var k in goal) { goal[k] = goal[k] * 60; } def.goal = goal; }
+  if (b.tpl === 'daily') { def.tiny = true; }
+  S.custom = (S.custom || []).concat([def]);
+  if (b.real.trim()) { Store.priv.names[id] = b.real.trim(); Store.savePriv(); }
+  Rules.refresh(PLAN, S, S.day);
+  S.hb = null;
+  closeOv(); S.tab = 'quests'; render(); toast('HIDDEN QUEST ADDED');
+}
+function nextMonday(day) { for (var i = 1; i <= 7; i++) { var d = Rules.addDays(day, i); if (Rules.weekday(d) === 1) { return d; } } return day; }
+
+/* real-life proof panel on Status */
+function proofView() {
+  var P = S.proof || { start: {}, days: {} }, st = P.start || {}, day = S.day || Rules.dayKey();
+  var dn = S.created ? Rules.daysBetween(S.created, day) + 1 : 1;
+  var socialQ = null;
+  for (var x = 0; x < S.quests.length; x++) { if (S.quests[x].kind === 'screen' && (!S.quests[x].unit || S.quests[x].unit === ' min')) { socialQ = S.quests[x]; break; } }
+  var rows = [
+    { n: 'Steps a day', s: st.steps, v: Rules.avg7(P.days || {}, 'steps', day), f: n0, src: '7-day average, from Health', up: true },
+    { n: 'Sleep', s: st.sleep, v: Rules.avg7(P.days || {}, 'sleep', day), f: hm, src: '7-day average, from Health', up: true },
+    { n: 'Push-ups in one set', s: st.push, v: P.push, f: String, src: 'typed in: tap Log after a test', up: true, log: 'push' },
+    { n: 'Social apps a day', s: st.social, v: Rules.avg7(P.days || {}, 'social', day), f: function (y) { return y + ' min'; }, src: 'typed in, 7-day average', up: false }
+  ];
+  var h = '<section class="sl-win"><div class="sl-win-title">REAL-LIFE PROOF</div><div class="pf-day">Day <b>' + dn + '</b> since the Awakening · day 1 against the last 7 days</div>';
+  for (var i = 0; i < rows.length; i++) {
+    var p = rows[i], has = p.s != null && p.v != null;
+    var lg = p.log ? '<button class="ap-rename" onclick="proofLog(\'' + p.log + '\')">Log</button>' : '';
+    if (!has) {
+      h += '<div class="pf-row"><div class="pf-top"><span>' + p.n + lg + '</span><span><b>' + (p.s != null ? p.f(p.s) + ' &rarr; &mdash;' : (p.v != null ? '&mdash; &rarr; ' + p.f(p.v) : '&mdash;')) + '</b></span></div><div class="pf-src">' + p.src + (p.s == null ? ' · no start number yet' : '') + '</div></div>';
+      continue;
+    }
+    var better = p.up ? p.v > p.s : p.v < p.s, mx = Math.max(p.s, p.v, 1), ch = p.s ? Math.round((p.v - p.s) / p.s * 100) : 0;
+    h += '<div class="pf-row"><div class="pf-top"><span>' + p.n + lg + '</span><span><b>' + p.f(p.s) + ' &rarr; ' + p.f(p.v) + '</b><i class="pf-d ' + (better ? 'is-up' : 'is-down') + '">' + (ch > 0 ? '+' : (ch < 0 ? '&minus;' : '')) + Math.abs(ch) + '%</i></span></div>' +
+      '<div class="pf-src">' + p.src + '</div><div class="pf-bars"><i style="width:' + pct(p.s, mx) + '%"></i><i style="width:' + pct(p.v, mx) + '%"></i></div></div>';
+  }
+  for (var j = 0; j < S.quests.length; j++) {
+    var q = S.quests[j];
+    if (q.kind === 'quit') { h += '<div class="pf-row"><div class="pf-top"><span>' + qName(q) + '</span><span><b>' + q.clean + ' clean days</b></span></div><div class="pf-src">Hidden quest, counted on this phone</div></div>'; }
+  }
+  return h + '<div class="sl-stat-hint">Faint bar: day 1. Bright bar: now.</div></section>';
+}
+/* push-ups in one set: the first number typed is the start, later ones are "now" */
+function proofLog(k) {
+  sheet('PUSH-UPS IN ONE SET', '<p class="sl-sys" style="text-align:left">As many as you can in one go, with good form. The first number becomes your start.</p>' +
+    '<label class="ap-field"><input id="ap-pf" type="number" inputmode="numeric" min="0" placeholder="push-ups"></label>' +
+    '<div class="sl-row2" style="margin-top:14px"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Cancel</button><button class="sl-btn" onclick="proofSave()">Save</button></div>');
+}
+function proofSave() {
+  var v = parseInt(document.getElementById('ap-pf').value, 10);
+  if (isNaN(v) || v < 0) { toast('TYPE A NUMBER'); return; }
+  if (S.proof.start.push == null) { S.proof.start.push = v; }
+  S.proof.push = v; closeOv(); render(); toast('LOGGED');
+}
+function tapDone(id) { complete(Q(id)); }
+function cnt(id, d) {
+  var q = Q(id);
+  q.val = Math.max(0, Math.min(q.goal, q.val + d));
+  if (q.val >= q.goal) { complete(q); } else { render(); }
+}
+/* timers count real seconds, also while the app is closed (it stores when the timer started) */
+function timerToggle(id) {
+  var q = Q(id);
+  if (!q || q.done) { return; }
+  if (q.runAt) { q.left = timerLeft(q); q.runAt = null; } else { q.runAt = Date.now(); }
+  ensureTick();
+  updTimer(q);
+  if (!DEMO) { Store.save(S); }
+}
+function ensureTick() {
+  var any = S.quests.some(function (q) { return q.kind === 'timer' && q.runAt && !q.done; });
+  if (any && !timerId) { timerId = setInterval(tickAll, 1000); }
+  if (!any && timerId) { clearInterval(timerId); timerId = null; }
+}
+function tickAll() {
+  S.quests.forEach(function (q) {
+    if (q.kind !== 'timer' || !q.runAt || q.done) { return; }
+    if (window.LRPG_FAST) { q.runAt -= 1000 * (window.LRPG_FAST - 1); }
+    var l = timerLeft(q);
+    updTimer(q);
+    if (l === 0) { q.left = 0; q.runAt = null; complete(q); }
+  });
+  ensureTick();
+}
+function updTimer(q) {
+  var l = timerLeft(q);
+  var t = document.getElementById('t-' + q.id); if (t) { t.textContent = mmss(l); }
+  var b = document.getElementById('tb-' + q.id); if (b) { b.textContent = timerLabel(q); }
+  var bar = document.getElementById('tbar-' + q.id); if (bar) { bar.style.width = pct(q.goal - l, q.goal) + '%'; }
+}
+function logScreen(id) {
+  var q = Q(id || 'social');
+  var v = parseInt(q.draft, 10);
+  if (isNaN(v) || v < 0) { toast('TYPE THE NUMBER FIRST'); return; }
+  q.typed = v; q.failed = v > q.goal;
+  if (!q.unit || q.unit === ' min') { S.proof.days[S.day] = Object.assign(S.proof.days[S.day] || {}, { social: v }); if (S.proof.start.social == null) { S.proof.start.social = v; } }
+  if (!q.failed) { complete(q); } else { render(); }
+}
+function retype(id) {
+  var q = Q(id || 'social');
+  if (q.done) { q.done = false; S.gold = Math.max(0, S.gold - q.gold); S.exp = Math.max(0, S.exp - q.exp); }
+  q.draft = q.typed === null ? '' : String(q.typed);
+  q.typed = null; q.failed = false; render();
+}
+/* Health numbers from the Shortcut: today's row clears Health quests by itself; older rows feed the proof */
+function applyHealth(rows) {
+  if (!S || !S.day || !rows) { return; }
+  var changed = false;
+  rows.forEach(function (r) {
+    var d = String(r.day).slice(0, 10);
+    var e = S.proof.days[d] || {};
+    if (r.steps != null) { e.steps = r.steps; }
+    if (r.sleep_min != null) { e.sleep = r.sleep_min; }
+    S.proof.days[d] = e;
+    if (d === S.day) {
+      S.health = { synced: true, at: r.at ? Rules.timeKey(new Date(r.at)) : nowHM(), steps: r.steps || 0, sleep: r.sleep_min || 0, workout: r.workout_min || 0, mindful: r.mindful_min || 0 };
+      changed = true;
+    }
+  });
+  var keys = Object.keys(S.proof.days).sort();
+  while (keys.length > 60) { delete S.proof.days[keys.shift()]; }
+  if (S.proof.start.steps == null && S.proof.days[S.day] && S.proof.days[S.day].steps) { /* the start stays what the Awakening said */ }
+  if (changed) { checkHealth(); }
+  render();
+}
+function checkHealth() {
+  if (!S.health.synced) { return; }
+  for (var i = 0; i < S.quests.length; i++) {
+    var q = S.quests[i];
+    if (q.kind === 'health' && !q.done && (S.health[q.src] || 0) >= q.goal) { complete(q); }
+  }
+}
+function pm(k, d) {
+  var p = S.pending[k] || 0;
+  if (d > 0 && S.points - pendingSum() <= 0) { return; }
+  p = Math.max(0, p + d);
+  if (p) { S.pending[k] = p; } else { delete S.pending[k]; }
+  render();
+}
+function confirmPoints() {
+  var t = pendingSum();
+  if (!t) { return; }
+  for (var k in S.pending) { S.stats[k].v += S.pending[k]; }
+  S.points -= t; S.pending = {};
+  toast(t + ' POINT' + (t > 1 ? 'S' : '') + ' ASSIGNED');
+  render();
+}
+function penGoal(i, on) {
+  S.pen = S.pen || Rules.penaltyQuest(PLAN);
+  if (S.pen.goals[i]) { S.pen.goals[i].done = on; }
+  render();
+}
+function penDone() {
+  if (S.pen && S.pen.goals.some(function (g) { return !g.done; })) { toast('TICK EVERY GOAL FIRST'); return; }
+  S.penDone = true;
+  toast(S.penLate ? 'PENALTY CLEARED' : 'PENALTY CLEARED · STREAK KEPT');
+  render();
+}
+function claim() {
+  checkMin();
+  S.claimed = true; S.gold += 50;
+  var mile = [7, 14, 30, 66].indexOf(S.streak) >= 0;
+  render();
+  showOv('<div class="sl-dim"></div><div class="sl-burst"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">NOTIFICATION</div>' +
+    '<div class="sl-big" style="font-size:30px">QUEST COMPLETE</div><p class="sl-sys">[Daily Quest: <b>Preparations to grow stronger</b> is fully cleared.]</p>' +
+    '<ul class="sl-rw"><li>' + IC.coin + '+50 Gold for the full clear</li><li>' + IC.flame + 'Streak: ' + S.streak + ' days (kept by the minimum quest)</li>' +
+    (mile ? '<li>' + chestSvg('').replace('<svg ', '<svg style="width:22px;height:20px" ') + S.streak + '-day milestone: ' + rankOf(S.level) + '-Rank Chest</li>' : '') + '</ul>' +
+    '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Close</button>' +
+    (mile ? '<button class="sl-btn" onclick="go(\'inv\')">See chest</button>' : '<button class="sl-btn" onclick="go(\'status\')">Status</button>') + '</div></section></div>');
+}
+
+/* ================= overlays ================= */
+function showOv(html) { var o = document.getElementById('sl-ov'); o.innerHTML = html; o.classList.add('is-on'); }
+function closeOv() { clearInterval(cravId); var o = document.getElementById('sl-ov'); o.classList.remove('is-on'); o.innerHTML = ''; }
+// still: the same sheet drawn again (a choice inside it), so it does not slide in a second time
+function sheet(title, body, still) {
+  var st = still ? ' is-still' : '';
+  var top = still && document.querySelector('.sl-sheet') ? document.querySelector('.sl-sheet').scrollTop : 0;
+  showOv('<div class="sl-dim' + st + '" onclick="closeOv()"></div><div class="sl-sheet' + st + '"><div class="sl-sheet-h"><h3>' + title + '</h3><button class="sl-x" onclick="closeOv()" aria-label="Close">&times;</button></div>' + body + '</div>');
+  if (top) { document.querySelector('.sl-sheet').scrollTop = top; }
+}
+
+function showLevelUp(from, to, oldR) {
+  var r = rankOf(to);
+  var pts = (to - from) * 3;
+  showOv('<div class="sl-dim"></div><div class="sl-burst"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">NOTIFICATION</div>' +
+    '<div class="sl-big">LEVEL UP!</div><div class="sl-lv">Lv. ' + from + ' &rarr; <b>' + to + '</b></div>' +
+    '<ul class="sl-rw"><li>' + IC.up + '+' + pts + ' stat points to assign</li>' +
+    '<li>' + chestSvg('').replace('<svg ', '<svg style="width:22px;height:20px" ') + (to - from > 1 ? (to - from) + ' chests' : r + '-Rank Chest') + ' received</li></ul>' +
+    (r !== oldR ? '<div class="sl-rankup">RANK UP · You are now a ' + r + '-Rank Hunter</div><p class="sl-sys" style="margin-top:4px">The Daily Quest gets harder from tomorrow.</p>' : '') +
+    '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Later</button><button class="sl-btn" onclick="go(\'status\')">Assign points</button></div>' +
+    '</section></div>');
+}
+
+function openChest(i) {
+  var c = S.chests[i];
+  // what is inside is decided once, when it is first opened, and kept (so closing and opening again gives the same)
+  if (c.gold == null) {
+    var roll = Rules.rollChest(c.tier, ITEMS, window.FIT_PASS || null, S.bag);
+    c.gold = roll.gold; if (!c.item) { c.item = roll.item; }
+    if (!DEMO) { Store.save(S); }
+  }
+  if (c.item && !fitOk(c.item)) { c.item = null; }
+  var g = c.gold;
+  showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">' + c.tier.toUpperCase() + ' CHEST</div>' +
+    chestSvg('sl-chestbig is-shake').replace('<svg class', '<svg id="sl-chest" class') +
+    '<div class="sl-loot" id="sl-loot"><span>From ' + c.from + '. Tap Open.</span></div>' +
+    '<div class="sl-row2" id="sl-chest-btns"><button class="sl-btn sl-btn-ghost" onclick="closeOv()">Later</button><button class="sl-btn" onclick="crack(' + i + ',' + g + ')">Open</button></div>' +
+    '</section></div>');
+}
+function crack(i, g) {
+  var c = S.chests[i];
+  var el = document.getElementById('sl-chest');
+  el.classList.remove('is-shake'); el.classList.add('is-open');
+  var it = c.item ? ITEMS[c.item] : null;
+  document.getElementById('sl-loot').innerHTML = '<b>+' + g + ' GOLD</b>' +
+    (it ? '<span class="sl-loot-it" style="--rc:' + RC[it.r] + '">+ ' + it.n + ' (' + it.r + '-Rank, ' + SLOT_W[it.slot].toLowerCase() + ')</span>' : '<span>Gold only this time.</span>');
+  document.getElementById('sl-chest-btns').innerHTML = it
+    ? '<button class="sl-btn sl-btn-ghost" onclick="collect(' + i + ',' + g + ',false)">Collect</button><button class="sl-btn" onclick="collect(' + i + ',' + g + ',true)">Equip now</button>'
+    : '<button class="sl-btn" style="grid-column:1/-1" onclick="collect(' + i + ',' + g + ',false)">Collect</button>';
+}
+function collect(i, g, wear) {
+  var c = S.chests[i];
+  if (!c) { closeOv(); return; }
+  S.chests.splice(i, 1); S.gold += g;
+  S.opened.unshift({ tier: c.tier, gold: g, item: c.item || null }); S.opened = S.opened.slice(0, 20);
+  if (c.item && S.bag.indexOf(c.item) < 0) { S.bag.push(c.item); }
+  closeOv();
+  if (wear && c.item) { S.tab = 'inv'; S.eqSlot = ITEMS[c.item].slot; equip(c.item); return; }
+  toast('+' + g + ' GOLD'); render();
+}
+
+function openStreak() {
+  var days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  var cal = '';
+  for (var d = 0; d < 7; d++) { cal += '<div class="sl-cal-h">' + days[d] + '</div>'; }
+  // four weeks, Monday to Sunday, ending with this week; from the day log
+  var today = S.day || Rules.dayKey(), wd = (Rules.weekday(today) + 6) % 7, first = Rules.addDays(today, -wd - 21);
+  for (var j = 0; j < 28; j++) {
+    var dd = Rules.addDays(first, j), lg = (S.log || {})[dd];
+    var cls = 'sl-day';
+    if (dd === today) { cls += S.minKept ? ' is-done is-today' : ' is-today'; }
+    else if (dd < today && (!S.created || dd >= S.created)) { cls += lg && lg.min ? ' is-done' : ' is-miss'; }
+    else if (dd > today) { cls += ' is-future'; }
+    cal += '<div class="' + cls + '">' + (+dd.slice(8)) + '</div>';
+  }
+  var miles = Rules.MILES;
+  var m = '', nextSet = false;
+  for (var k = 0; k < miles.length; k++) {
+    var got = S.streak >= miles[k];
+    var nx = !got && !nextSet; if (nx) { nextSet = true; }
+    m += '<div class="sl-mile' + (got ? ' is-got' : '') + (nx ? ' is-next' : '') + '"><b>' + miles[k] + '</b>' + (got ? 'Chest got' : (nx ? (miles[k] - S.streak) + ' to go' : 'Chest')) + '</div>';
+  }
+  sheet('STREAK',
+    '<div class="sl-goldbig" style="padding:6px 0 0">' + IC.flame.replace('<svg ', '<svg style="width:34px;height:34px" ') + '<b style="color:#fff;text-shadow:0 0 14px var(--sys)">' + S.streak + '</b><span>DAYS</span></div>' +
+    '<div class="sl-rank-note" style="margin-top:0">Best: ' + S.best + ' days. A day counts when the minimum quest (the MIN goals) is cleared.</div>' +
+    '<div class="sl-cal">' + cal + '</div>' +
+    '<div class="sl-label" style="margin-top:18px">Milestones</div><div class="sl-miles">' + m + '</div>' +
+    '<div class="sl-sep"></div>' + hardRow());
+}
+function hardRow() {
+  return '<div class="sl-setrow"><div><b>Hard Mode</b><small>' + (S.hard
+    ? 'On. A missed day gives a penalty quest the next morning. Not done by 21:00: streak back to 0.'
+    : 'Off. A missed day only ends the streak. Turn on for a penalty quest after a missed day.') + '</small></div>' +
+    '<button class="sl-sw' + (S.hard ? ' is-on' : '') + '" role="switch" aria-checked="' + S.hard + '" onclick="askHard()" aria-label="Hard Mode"></button></div>';
+}
+function askHard() {
+  if (S.hard) {
+    showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win"><div class="sl-win-title">SYSTEM</div>' +
+      '<p class="sl-sys" style="font-size:15px">Turn off Hard Mode?<br>A missed day will only end the streak. No more penalty quests.</p>' +
+      '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="openStreak()">Cancel</button><button class="sl-btn" onclick="setHard(false)">Turn off</button></div></section></div>');
+  } else {
+    showOv('<div class="sl-dim"></div><div class="sl-center"><section class="sl-win is-red"><div class="sl-win-title">SYSTEM</div>' +
+      '<p class="sl-sys" style="font-size:15px">Turn on <b>Hard Mode</b>?<br>A missed day gives a penalty quest the next morning. If it is not done by 21:00, the streak goes back to 0.</p>' +
+      '<div class="sl-row2"><button class="sl-btn sl-btn-ghost" onclick="openStreak()">Cancel</button><button class="sl-btn sl-btn-red" onclick="setHard(true)">Turn on</button></div></section></div>');
+  }
+}
+function setHard(on) { S.hard = on; render(); openStreak(); toast(on ? 'HARD MODE ON' : 'HARD MODE OFF'); }
+
+function openSync() {
+  var hl = S.health, st = Store.status(), ref = Store.projectRef(), sc = Store.config.shortcut || 'Life RPG Health';
+  var setup = '';
+  if (!DEMO) {
+    if (!st.configured) { setup = '<div class="ap-banner is-warn">The online store is set up in the morning. Until then the Shortcut has nowhere to send the numbers.</div>'; }
+    else if (!st.signedIn) { setup = '<div class="ap-banner is-warn">Sign in first (Settings › Account).</div>'; }
+    else {
+      setup = '<div class="sl-label" style="margin-top:14px">For the Shortcut "' + esc(sc) + '"</div>' +
+        '<div class="ap-msg">Key (keep it private):</div><code class="ap-code" id="ap-key">' + esc(Store.shortcutKey()) + '</code>' +
+        '<div class="ap-msg">Project: <b>' + esc(ref) + '</b> · anon key in the guide.</div>' +
+        '<div class="sl-row2" style="margin-top:10px"><button class="sl-btn sl-btn-ghost" onclick="copyText(Store.shortcutKey())">Copy key</button>' +
+        '<button class="sl-btn sl-btn-ghost" onclick="copyText(Store.config.anon)">Copy anon key</button></div>' +
+        '<div class="ap-msg" id="ap-keymsg">' + (Store.priv.keySent ? 'The key is linked to your login.' : 'Linking the key to your login...') + '</div>';
+      if (!Store.priv.keySent) { setTimeout(function () { Store.sendShortcutKey().then(function () { var m = document.getElementById('ap-keymsg'); if (m) { m.textContent = 'The key is linked to your login.'; m.className = 'ap-msg is-ok'; } }, function (e) { var m = document.getElementById('ap-keymsg'); if (m) { m.textContent = e.message; m.className = 'ap-msg is-bad'; } }); }, 50); }
+    }
+  }
+  sheet('APPLE HEALTH',
+    '<p class="sl-sys" style="text-align:left">Health numbers come in through the Shortcut <b>' + esc(sc) + '</b>. It runs by itself at 07:00 and 21:00 when the phone is unlocked. Run it now if the numbers are old.</p>' +
+    (hl.synced
+      ? '<div class="sl-health"><div><b>' + n0(hl.steps) + '</b>Steps</div><div><b>' + hm(hl.sleep) + '</b>Sleep</div><div><b>' + (hl.workout || 0) + ' min</b>Workout</div><div><b>' + (hl.mindful || 0) + ' min</b>Mindful</div></div>' +
+        '<div class="sl-rank-note">Last sync today at ' + hl.at + '</div>'
+      : '<div class="sl-empty"><b>Not synced today</b>The Shortcut has not sent today\'s numbers yet, perhaps the phone was locked.</div>') +
+    '<div style="margin-top:16px"><button class="sl-btn sl-btn-wide" onclick="runSync()">Run Shortcut now</button></div>' + setup);
+}
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast('COPIED'); }, function () { toast('COPY FAILED'); }); }
+  else { toast('COPY FAILED'); }
+}
+/* starts the Shortcut; when the app comes back, it reads the new numbers from the online store */
+function runSync() {
+  if (DEMO) { S.health.synced = true; S.health.at = nowHM(); S.health.steps += 1100; closeOv(); toast('HEALTH SYNCED'); render(); checkHealth(); return; }
+  closeOv();
+  syncWanted = true;
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(Store.config.shortcut || 'Life RPG Health');
+}
+var syncWanted = false;
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && syncWanted) { syncWanted = false; setTimeout(function () { Store.pullHealth().then(function (r) { if (r) { toast('HEALTH SYNCED'); } }, function () { toast('NO SIGNAL · TRY AGAIN'); }); }, 1500); }
+});
+
+function openSettings() {
+  var st = Store.status(), rm = S.remind || {};
+  var acc = DEMO ? 'Demo: no account.' : (!st.configured ? 'The online store is set up in the morning. Everything is saved on this phone until then.'
+    : (st.signedIn ? 'Signed in' + (st.email ? ' as ' + esc(st.email) : '') + (st.lastSync ? ' · last sync ' + Rules.timeKey(new Date(st.lastSync)) : '') + (st.error ? ' · ' + esc(st.error) : '') : 'Not signed in.'));
+  sheet('SETTINGS',
+    '<div class="sl-setrow"><div><b>Hunter</b><small>' + esc(S.name) + ' · ' + STATS[S.goal].n + ' is the main goal</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="closeOv();startAwk(true)">Change</button></div>' +
+    '<div class="sl-setrow"><div><b>Account</b><small id="ap-acc">' + acc + '</small></div>' +
+      (!DEMO && st.configured ? (st.signedIn ? '<button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="Store.sync(true).then(function(){openSettings()})">Sync</button>' : '<button class="sl-btn sl-btn-sm" onclick="openSignIn()">Sign in</button>') : '') + '</div>' +
+    '<div class="sl-setrow"><div><b>Quest plan</b><small>' + (st.example ? 'Example quests (made up).' : 'Your plan' + (PLAN.note ? '' : '') + ' · ' + PLAN.quests.length + ' quests') + ' Comes from the online store, or load a plan file.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="pickPlan()">Load file</button></div>' +
+    '<div class="sl-setrow"><div><b>Daily reminder</b><small>[System] The Daily Quest has arrived.</small></div><input class="ap-time" type="time" value="' + esc(rm.dqAt || '07:00') + '" onchange="setRemind(\'dqAt\',this.value)"></div>' +
+    '<div class="sl-setrow"><div><b>Evening check</b><small>Only when the minimum quest is not cleared yet.</small></div><input class="ap-time" type="time" value="' + esc(rm.eveAt || '20:00') + '" onchange="setRemind(\'eveAt\',this.value)"></div>' +
+    '<div class="sl-setrow"><div><b>Reminders on this phone</b><small id="ap-push">Checking...</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="turnOnPush()">Turn on</button></div>' +
+    '<div class="sl-setrow"><div><b>See a reminder</b><small>What the lock screen shows.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="showLock()">See it</button></div>' +
+    '<div class="sl-setrow"><div><b>Apple Health</b><small>Through the Shortcut · ' + (S.health.synced ? 'last sync ' + S.health.at : 'not synced today') + '</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="openSync()">Open</button></div>' +
+    '<div class="sl-setrow"><div><b>Screen Time</b><small>Typed in each evening on the Daily Quest. Apple lets no web app read it.</small></div></div>' +
+    '<div class="sl-setrow"><div><b>Hidden quests</b><small>Real names stay on this phone. Others see the cover name only.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="closeOv();hbStart()">New</button></div>' +
+    '<div class="sl-setrow"><div><b>PIN</b><small>4 digits, kept on this phone. Shows the real names of hidden quests and routines.</small></div><button class="sl-btn sl-btn-ghost sl-btn-sm" onclick="togglePin()">' + (S.pinOpen ? 'Hide names' : 'Show names') + '</button></div>' +
+    '<div class="sl-setrow"><div><b>Fit check</b><small>Every item on the hunter, with its test numbers.</small></div><a class="sl-btn sl-btn-ghost sl-btn-sm" href="fit.html">Open</a></div>' +
+    '<div class="sl-sep" style="margin:4px 0"></div>' + hardRow());
+  Store.pushState().then(function (p) {
+    var el = document.getElementById('ap-push'); if (!el) { return; }
+    el.textContent = p === 'on' ? 'On.' : (p === 'denied' ? 'Blocked in the iPhone settings (Notifications › Life RPG).' : (p === 'unsupported' ? 'Open Life RPG from the home-screen icon to allow reminders.' : 'Off.'));
+  });
+}
+function setRemind(k, v) { if (!/^\d{2}:\d{2}$/.test(v)) { return; } S.remind = S.remind || {}; S.remind[k] = v; render(); toast('SAVED'); }
+function turnOnPush() {
+  Store.enablePush().then(function () { toast('REMINDERS ON'); openSettings(); }, function (e) { var el = document.getElementById('ap-push'); if (el) { el.textContent = e.message; } });
+}
+function openSignIn() {
+  sheet('SIGN IN', '<p class="sl-sys" style="text-align:left">Open the sign-in link you got, or press and hold it, choose <b>Copy Link</b>, and paste it here. (On the iPhone a link opens Safari, not the home-screen app.)</p>' +
+    '<label class="ap-field"><textarea id="ap-link" placeholder="https://...token_hash=..."></textarea></label><div class="ap-msg" id="ap-sm"></div>' +
+    '<div class="sl-row2" style="margin-top:12px"><button class="sl-btn sl-btn-ghost" onclick="openSettings()">Back</button><button class="sl-btn" onclick="doSignIn()">Sign in</button></div>');
+}
+function doSignIn() {
+  var m = document.getElementById('ap-sm'); m.textContent = 'Signing in...'; m.className = 'ap-msg';
+  Store.signInWithLink(document.getElementById('ap-link').value).then(function () { toast('SIGNED IN'); openSettings(); },
+    function (e) { m.textContent = e.message; m.className = 'ap-msg is-bad'; });
+}
+/* a plan file (plan.json), for example before the online store exists */
+function pickPlan() {
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = function () {
+    var f = inp.files && inp.files[0]; if (!f) { return; }
+    f.text().then(function (t) { Store.setPlan(JSON.parse(t)); toast('PLAN LOADED'); closeOv(); }).catch(function (e) { toast('NOT A PLAN FILE'); });
+  };
+  inp.click();
+}
+
+function showLock() {
+  var d = new Date();
+  var ds = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  showOv('<div class="sl-lock" onclick="go(\'quests\')"><div class="sl-lock-d">' + ds + '</div><div class="sl-lock-t">' + esc((S.remind && S.remind.dqAt) || '07:00') + '</div>' +
+    '<button class="sl-notif" onclick="go(\'quests\')"><span class="sl-appicon">' + IC.rune + '</span><span><span class="sl-notif-h"><span>Life RPG</span><span>now</span></span>' +
+    '<p>[System] The Daily Quest has arrived. ' + S.quests.length + ' goals · resets at midnight.</p></span></button>' +
+    '<div class="sl-lock-hint">Tap the message to open the Daily Quest</div></div>');
+}
+
+/* demo: force the penalty; app: shown once, the morning after a missed day in Hard Mode */
+function showPenalty(demo) {
+  if (demo) { S.hard = true; S.penalty = true; S.penDone = false; S.penFor = S.day; S.pen = Rules.penaltyQuest(PLAN); }
+  S.tab = 'quests'; render();
+  var pq = S.pen || Rules.penaltyQuest(PLAN), li = '';
+  pq.goals.forEach(function (g) { li += '<li>' + esc(g.name) + '</li>'; });
+  showOv('<div class="sl-dim" style="background:rgba(30,2,8,.82)"></div><div class="sl-center"><section class="sl-win is-red"><div class="sl-win-title">WARNING</div>' +
+    '<div class="sl-big is-red">PENALTY QUEST</div>' +
+    '<p class="sl-sys">[You did not clear yesterday\'s minimum quest.]</p>' +
+    '<ul class="sl-rw">' + li + '<li>Before ' + Rules.PEN_BY + ' today</li><li>If not done: streak back to 0</li></ul>' +
+    '<div style="margin-top:16px"><button class="sl-btn sl-btn-red sl-btn-wide" onclick="closeOv()">Accept</button></div></section></div>');
+}
+
+/* ================= awakening ================= */
+/* first open: the Awakening makes the hunter. From Settings (edit): change name, look, goal and mode only. */
+function startAwk(edit) {
+  var hs = edit && S ? '' : (Store.health().slice(-1)[0] || null);
+  awk = { step: edit ? 1 : 0, edit: !!edit, name: S && S.name !== 'KAITO' ? S.name : '', look: S ? S.look : 0, goal: S ? S.goal : 'STR',
+    steps: hs && hs.steps ? String(hs.steps) : '', sleep: hs && hs.sleep_min ? (hs.sleep_min / 60).toFixed(1) : '', social: '', hard: S ? S.hard : true };
+  drawAwk();
+}
+function drawAwk() {
+  var a = awk, host = document.getElementById('sl-awk-host');
+  if (!a) { host.innerHTML = ''; return; }
+  var dots = '';
+  for (var i = 1; i <= 5; i++) { dots += '<i class="' + (a.step >= i ? 'is-on' : '') + '"></i>'; }
+  var b = '', nav = '';
+  var back = '<button class="sl-btn sl-btn-ghost" onclick="awkGo(-1)">Back</button>';
+  if (a.edit && a.step === 1) { back = '<button class="sl-btn sl-btn-ghost" onclick="awk=null;drawAwk()">Cancel</button>'; }
+  if (a.step === 0) {
+    b = '<section class="sl-win"><div class="sl-win-title">NOTIFICATION</div><div class="sl-big" style="font-size:28px">AWAKENING</div>' +
+      '<p class="sl-sys" style="font-size:15px">[You have qualified to become a <b>Player</b>.]<br><br>The System will give you a Daily Quest each day. Clear it to gain EXP, Gold and chests.<br><br>Will you accept?</p></section>';
+    nav = '<div class="sl-awk-nav is-one"><button class="sl-btn sl-btn-wide" onclick="awkGo(1)">Accept</button></div>';
+  }
+  if (a.step === 1) {
+    b = '<h2>YOUR NAME</h2><p class="sl-sys">The name the System calls you.</p>' +
+      '<input class="sl-field" maxlength="16" placeholder="Hunter name" value="' + esc(a.name) + '" oninput="awk.name=this.value" autocomplete="off">';
+    nav = '<div class="sl-awk-nav">' + back + '<button class="sl-btn" onclick="awkName()">Next</button></div>';
+  }
+  if (a.step === 2) {
+    b = '<h2>YOUR LOOK</h2><p class="sl-sys">Pick a hair style. Gear from chests changes the rest.</p><div class="sl-looks">';
+    for (var l = 0; l < 3; l++) { b += '<button class="sl-look' + (a.look === l ? ' is-on' : '') + '" onclick="awk.look=' + l + ';drawAwk()">' + lookSvg(l) + '</button>'; }
+    b += '</div>';
+    nav = '<div class="sl-awk-nav">' + back + '<button class="sl-btn" onclick="awkGo(1)">Next</button></div>';
+  }
+  if (a.step === 3) {
+    var gt = { STR: 'Get stronger', VIT: 'Sleep, eat and drink better', AGI: 'Move more', INT: 'Learn more', SEN: 'Focus, less screen time' };
+    b = '<h2>MAIN GOAL</h2><p class="sl-sys">This stat starts 3 points higher, and gets more quests.</p><div class="sl-goals">';
+    for (var g = 0; g < STAT_KEYS.length; g++) {
+      var k = STAT_KEYS[g];
+      b += '<button class="sl-goal' + (a.goal === k ? ' is-on' : '') + '" onclick="awk.goal=\'' + k + '\';drawAwk()"><span class="sl-hex">' + k + '</span><span><b>' + gt[k] + '</b><small>' + STATS[k].n + ' · ' + STATS[k].d + '</small></span></button>';
+    }
+    b += '</div>';
+    nav = '<div class="sl-awk-nav">' + back + '<button class="sl-btn" onclick="awkGo(1)">Next</button></div>';
+  }
+  if (a.step === 4 && a.edit) { a.step = 5; }
+  if (a.step === 4) {
+    b = '<h2>STARTING NUMBERS</h2><p class="sl-sys">Your day 1 for Real-life proof. Look them up in Apple Health and Screen Time (a normal day). Leave one empty if you do not know.</p><div class="sl-start">' +
+      '<label><span>Steps a day<small>Health › Steps</small></span><input class="sl-num" type="number" inputmode="numeric" value="' + esc(a.steps) + '" oninput="awk.steps=this.value"></label>' +
+      '<label><span>Hours of sleep<small>Health › Sleep</small></span><input class="sl-num" type="number" inputmode="decimal" step="0.1" value="' + esc(a.sleep) + '" oninput="awk.sleep=this.value"></label>' +
+      '<label><span>Social apps, minutes a day<small>Settings › Screen Time</small></span><input class="sl-num" type="number" inputmode="numeric" value="' + esc(a.social) + '" oninput="awk.social=this.value"></label>' +
+      '</div>';
+    nav = '<div class="sl-awk-nav">' + back + '<button class="sl-btn" onclick="awkGo(1)">Next</button></div>';
+  }
+  if (a.step === 5) {
+    b = '<h2>MODE</h2><p class="sl-sys">You can change this later under Streak.</p><div class="sl-modes">' +
+      '<button class="sl-mode' + (!a.hard ? ' is-on' : '') + '" onclick="awk.hard=false;drawAwk()"><b>NORMAL</b><p>A missed day only ends the streak.</p></button>' +
+      '<button class="sl-mode is-hard' + (a.hard ? ' is-on' : '') + '" onclick="awk.hard=true;drawAwk()"><b>HARD MODE</b><p>A missed day gives a penalty quest the next morning. Not done by 21:00: streak back to 0.</p></button></div>';
+    nav = '<div class="sl-awk-nav">' + (a.edit ? '<button class="sl-btn sl-btn-ghost" onclick="awk.step=3;drawAwk()">Back</button>' : back) + '<button class="sl-btn" onclick="awkGo(1)">Next</button></div>';
+  }
+  if (a.step === 6) {
+    b = '<div class="sl-burst"></div><section class="sl-win"><div class="sl-win-title">NOTIFICATION</div><div class="sl-big" style="font-size:26px">AWAKENING COMPLETE</div>' +
+      '<div style="display:grid;place-items:center;margin:10px 0">' + lookSvg(a.look).replace('<svg ', '<svg style="width:90px;height:108px;filter:drop-shadow(0 0 8px #3ec6ff)" ') + '</div>' +
+      '<p class="sl-sys" style="font-size:15px"><b>' + esc(a.name || 'Hunter') + '</b>' + (a.edit ? '' : ' · Level 1 · E-Rank') + '<br>Main goal: ' + STATS[a.goal].n + '<br><br>' + (a.edit ? '[The System has noted the change.]' : '[The System has prepared your Daily Quest.]') + '</p></section>';
+    nav = '<div class="sl-awk-nav is-one"><button class="sl-btn sl-btn-wide" onclick="awkDone()">Begin</button></div>';
+  }
+  host.innerHTML = '<div class="sl-awk">' + (a.step > 0 && a.step < 6 ? '<div class="sl-awk-steps">' + dots + '</div>' : '') +
+    '<div class="sl-awk-body">' + b + '</div>' + nav + '</div>';
+}
+function awkGo(d) { awk.step += d; drawAwk(); }
+function awkName() {
+  if (!awk.name.trim()) { toast('TYPE A NAME FIRST'); return; }
+  awkGo(1);
+}
+function awkDone() {
+  var a = awk, nm = a.name.trim().toUpperCase() || 'HUNTER';
+  function num(x, f) { var n = parseFloat(x); return isNaN(n) || n < 0 ? null : Math.round(n * (f || 1)); }
+  if (a.edit && S) {
+    if (S.goal !== a.goal) { S.stats[S.goal].v = Math.max(1, S.stats[S.goal].v - 3); S.stats[a.goal].v += 3; }
+    S.name = nm; S.look = a.look; S.goal = a.goal; S.hard = a.hard;
+  } else {
+    S = Rules.newHunter(PLAN, { name: nm, look: a.look, goal: a.goal, hard: a.hard, steps: num(a.steps), sleep: num(a.sleep, 60), social: num(a.social) }, Rules.dayKey());
+    S.tab = 'status'; S.pending = {}; S.eqSlot = null; S.eqItem = null; S.pinOpen = false; S.hb = null;
+    applyHealth(Store.health());
+  }
+  awk = null; drawAwk();
+  S.tab = 'status'; render();
+  toast(a.edit ? 'SAVED' : 'WELCOME, PLAYER');
+}
+
+/* ================= demo jumps (mockup only) ================= */
+var JUMPS = [
+  ['Awakening (first open)', function () { closeOv(); startAwk(); }],
+  ['Status', function () { reset(); go('status'); }],
+  ['Status: 3 points to assign', function () { reset(); S.points = 3; go('status'); }],
+  ['Daily Quest', function () { reset(); go('quests'); }],
+  ['Real-life proof (Status)', function () { reset(); go('status'); var v = document.getElementById('sl-view'); v.scrollTop = 300; }],
+  ['Starting quests (first days)', function () { reset(); for (var i = 1; i < S.start.length; i++) { S.start[i].done = false; } go('quests'); }],
+  ['Minimum quest cleared', function () { reset(); S.exp = 0; go('quests'); Q('x-push').val = Q('x-push').goal; complete(Q('x-push')); complete(Q('x-read')); S.health.steps = 8200; checkHealth(); }],
+  ['All goals cleared: claim', function () { reset(); allDone(); checkMin(); go('quests'); }],
+  ['Craving timer', function () { reset(); go('quests'); craving('h1'); }],
+  ['Hidden quest builder', function () { reset(); go('quests'); hbStart(); }],
+  ['PIN: show real names', function () { reset(); go('quests'); togglePin(); }],
+  ['Routines', function () { reset(); go('quests'); var v = document.getElementById('sl-view'); v.scrollTop = v.scrollHeight; }],
+  ['Level up', function () { reset(); S.exp = need(S.level) - 20; go('quests'); complete(Q('x-read')); Q('x-push').val = Q('x-push').goal; complete(Q('x-push')); }],
+  ['Rank up (E to D)', function () { reset(); S.level = 9; S.exp = need(9) - 10; go('quests'); complete(Q('x-read')); }],
+  ['Inventory: gear and 3D hunter', function () { reset(); go('inv'); }],
+  ['No gear on (bare hunter)', function () {
+    reset(); S.equip = { head: null, chest: null, hands: null, legs: null, feet: null, back: null, main: null, off: null, neck: null, ring: null }; go('inv');
+  }],
+  ['Fit check: every item in turn', function () { reset(); fitCheck(); }],
+  ['Load my own hunter (.vrm file)', function () { go('inv'); if (window.Hero && window.Hero.pickVRM) { window.Hero.pickVRM(); } }],
+  ['Full gear on', function () {
+    reset(); ['hood', 'coat', 'gaunt', 'cargo', 'boots', 'cloak', 'sword', 'killer', 'pendant', 'ring'].forEach(function (id) { if (S.bag.indexOf(id) < 0) { S.bag.push(id); } });
+    S.equip = { head: 'hood', chest: 'coat', hands: 'gaunt', legs: 'cargo', feet: 'boots', back: 'cloak', main: 'sword', off: 'killer', neck: 'pendant', ring: 'ring' };
+    go('inv');
+  }],
+  ['Open a chest (drops a cloak)', function () { reset(); S.bag = S.bag.filter(function (x) { return x !== 'cloak'; }); S.chests.push({ tier: 'A-Rank', from: 'the 14-day streak', item: 'cloak' }); go('inv'); openChest(0); }],
+  ['Shop (empty in v1)', function () { reset(); go('shop'); }],
+  ['Streak and Hard Mode', function () { reset(); go('quests'); openStreak(); }],
+  ['Penalty quest', function () { reset(); showPenalty(true); }],
+  ['Health not synced', function () { reset(); S.health.synced = false; Q('x-sleep').done = false; go('quests'); }],
+  ['Screen Time over limit', function () { reset(); var q = Q('x-social'); q.typed = q.goal + 10; q.failed = true; go('quests'); }],
+  ['System reminder', function () { reset(); go('quests'); showLock(); }],
+  ['Settings', function () { reset(); go('status'); openSettings(); }]
+];
+function reset() { clearInterval(timerId); timerId = null; clearInterval(fitId); fitId = null; var keep = { name: S.name, look: S.look, goal: S.goal }; initState(); S.name = keep.name; S.look = keep.look; S.goal = keep.goal; document.getElementById('sl-awk-host').innerHTML = ''; closeOv(); }
+function allDone() {
+  for (var i = 0; i < S.quests.length; i++) {
+    var q = S.quests[i];
+    if (q.kind === 'count') { q.val = q.goal; }
+    if (q.kind === 'timer') { q.left = 0; q.runAt = null; }
+    if (q.kind === 'screen') { q.typed = Math.max(0, q.goal - 10); q.failed = false; }
+    if (q.kind === 'health') { S.health[q.src] = Math.max(S.health[q.src] || 0, q.goal); }
+    if (q.kind === 'quit' && !q.done) { q.clean += 1; S.clean[q.id] = q.clean; }
+    q.done = true;
+  }
+}
+function jumpButtons() {
+  var h = '';
+  for (var i = 0; i < JUMPS.length; i++) { h += '<button onclick="jump(' + i + ')">' + JUMPS[i][0] + '</button>'; }
+  return h;
+}
+function jump(i) { JUMPS[i][1](); }
+function openDemo() {
+  showOv('<div class="sl-dim" onclick="closeOv()"></div><div class="sl-sheet mk-demo-sheet"><div class="sl-sheet-h"><h3>MOCKUP DEMO</h3><button class="sl-x" onclick="closeOv()" aria-label="Close">&times;</button></div>' +
+    '<p class="sl-sys" style="text-align:left;font-size:12.5px">Not part of the app. Jump to a screen or state. Example quests are made up; the timer runs 30 times faster.</p>' +
+    '<div class="mk-jumps">' + jumpButtons() + '</div></div>');
+}
+
+/* ================= start ================= */
+function settle() {
+  S.tab = S.tab || 'status'; S.pending = {}; S.eqSlot = null; S.eqItem = null; S.pinOpen = false; S.hb = null;
+  S.custom = S.custom || []; S.clean = S.clean || {}; S.log = S.log || {}; S.opened = S.opened || [];
+  S.proof = S.proof || { start: {}, push: null, days: {} }; S.proof.days = S.proof.days || {};
+  S.remind = S.remind || { dq: true, dqAt: '07:00', eve: true, eveAt: '20:00', routines: true };
+}
+/* a new day since the app was last open (or while it is open): close the old day, make today */
+function newDay(first) {
+  if (!S || !S.day) { return; }
+  var ev = Rules.rollover(PLAN, S, Rules.dayKey());
+  if (ev.missed === 0 && !ev.penaltyFailed) { return; }
+  render();
+  if (ev.penalty) { showPenalty(false); }
+  else if (ev.streakLost) { toast('STREAK LOST · START AGAIN TODAY'); }
+}
+function openTab() {
+  var t = new URLSearchParams(location.search).get('tab');
+  if (t && ['status', 'quests', 'inv', 'shop'].indexOf(t) >= 0 && S) { go(t); }
+}
+function startApp() {
+  if (DEMO) {
+    document.body.classList.add('is-demo');
+    if (!window.LRPG_FAST) { window.LRPG_FAST = 30; }
+    initState(); render();
+  } else {
+    S = Store.load();
+    if (S && S.day) {
+      settle();
+      var ev = Rules.rollover(PLAN, S, Rules.dayKey());
+      Rules.refresh(PLAN, S, S.day);
+      render(); ensureTick(); openTab();
+      if (ev.penalty) { showPenalty(false); } else if (ev.streakLost) { toast('STREAK LOST · START AGAIN TODAY'); }
+    } else {
+      S = null;
+      startAwk();
+    }
+  }
+  // every second: the reset clock, the 21:00 penalty deadline, and midnight
+  setInterval(function () {
+    var el = document.getElementById('sl-reset'); if (el) { el.textContent = toMidnight(); }
+    if (!S || !S.day || DEMO) { return; }
+    if (S.day !== Rules.dayKey()) { newDay(false); return; }
+    if (Rules.penaltyLate(S, Date.now())) { render(); toast('PENALTY NOT DONE · STREAK BACK TO 0'); }
+  }, 1000);
+  if (DEMO) { return; }
+  Store.on(function (type, data) {
+    if (type === 'plan') {
+      PLAN = data; RANK_FROM = Rules.ranks(PLAN);
+      if (S && S.day) { Rules.refresh(PLAN, S, S.day); render(); }
+    }
+    if (type === 'state' && data && data.day) {
+      // a newer game came from the online store (a new phone, or the app installed again)
+      var tab = S ? S.tab : 'status';
+      S = data; settle(); S.tab = tab;
+      if (awk && !awk.edit) { awk = null; drawAwk(); }
+      newDay(false); Rules.refresh(PLAN, S, S.day); render(); ensureTick();
+      toast('GAME LOADED FROM THE ONLINE STORE');
+    }
+    if (type === 'health') { applyHealth(data); }
+    if (type === 'auth' || type === 'sync') {
+      // redraw for the banner, but never while something is being typed
+      var ae = document.activeElement;
+      if (S && S.day && !(ae && /INPUT|TEXTAREA/.test(ae.tagName))) { render(); }
+    }
+    if (type === 'toast') { toast(esc(data)); }
+    if (type === 'error') { toast(esc(String(data).toUpperCase().slice(0, 60))); }
+  });
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.tab && S) { go(e.data.tab); }
+    });
+  }
+  Store.fromUrl().then(function () { return Store.sync(); });
+}
+startApp();

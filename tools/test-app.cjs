@@ -1,0 +1,325 @@
+// The whole app in a hidden browser window (Electron), against the pretend online store.
+//   electron tools/test-app.cjs [outDir] [planFile] [mockupFile]
+// outDir gets screenshots and result.json. Keep it OUTSIDE the app folder (the app folder is public).
+// planFile (optional): a real plan.json, loaded into a test hunter. mockupFile (optional): the mockup, for side-by-side shots.
+'use strict';
+const { app, BrowserWindow, session } = require('electron');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const P = require('./pretend-server.cjs');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'lrpg-test-out'));
+const PLAN_FILE = process.argv[3] && fs.existsSync(process.argv[3]) ? process.argv[3] : null;
+const MOCKUP = process.argv[4] && fs.existsSync(process.argv[4]) ? process.argv[4] : null;
+const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'lrpg-profile-'));
+app.setPath('userData', PROFILE);
+app.commandLine.appendSwitch('disable-http-cache');
+fs.mkdirSync(OUT, { recursive: true });
+
+const results = [];
+let pass = 0, fail = 0, errors = [];
+function ok(c, msg, extra) { if (c) { pass++; } else { fail++; } results.push({ ok: !!c, msg, extra }); console.log((c ? 'ok   ' : 'FAIL ') + msg + (extra && !c ? ' ' + JSON.stringify(extra) : '')); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.vrm': 'application/octet-stream' };
+
+let CONFIG = '';
+function serve() {
+  return new Promise(res => {
+    const s = http.createServer((req, rsp) => {
+      const u = new URL(req.url, 'http://x');
+      let p = decodeURIComponent(u.pathname);
+      if (p === '/') { p = '/index.html'; }
+      if (p === '/js/config.js') { rsp.writeHead(200, { 'Content-Type': 'text/javascript' }); rsp.end(CONFIG); return; }
+      const f = path.join(ROOT, p);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end('no'); return; }
+      rsp.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+      fs.createReadStream(f).pipe(rsp);
+    });
+    s.listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() }));
+  });
+}
+
+const STILL = '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}';
+let win;
+async function open(url) {
+  errors = [];
+  await win.loadURL(url);
+  await win.webContents.insertCSS(STILL);
+  await wait(400);
+}
+const js = code => win.webContents.executeJavaScript(code);
+async function until(code, ms, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < (ms || 8000)) { try { if (await js(code)) { return true; } } catch (e) { } await wait(150); }
+  ok(false, 'timed out waiting: ' + (label || code));
+  return false;
+}
+async function shot(name) {
+  win.webContents.invalidate();
+  await wait(400);
+  const img = await win.webContents.capturePage();
+  fs.writeFileSync(path.join(OUT, name + '.png'), img.toPNG());
+  const blank = await js('(function(){var v=document.getElementById("sl-view"),o=document.getElementById("sl-ov"),a=document.getElementById("sl-awk-host");return (v?v.innerText.trim().length:0)+(o?o.innerText.trim().length:0)+(a?a.innerText.trim().length:0);})()').catch(() => 1);
+  return blank > 0;
+}
+function noErrors(label) { const e = errors.slice(); errors = []; ok(e.length === 0, 'no errors: ' + label, e.slice(0, 3)); }
+
+app.whenReady().then(async () => {
+  const srv = await P.start();
+  const web = await serve();
+  CONFIG = 'window.LRPG_CONFIG = ' + JSON.stringify({ url: srv.url, anon: srv.anonKey, vapid: '', shortcut: 'Life RPG Health' }) + ';';
+  // off-screen rendering: a plain hidden window does not paint again after a change, so its shots go stale
+  win = new BrowserWindow({ show: false, width: 430, height: 900, webPreferences: { backgroundThrottling: false, offscreen: true } });
+  win.webContents.setFrameRate(30);
+  win.webContents.on('console-message', (e, level, message, line, source) => { if (level >= 3) { errors.push(message + ' @' + String(source).split('/').pop() + ':' + line); } });
+  win.webContents.on('render-process-gone', (e, d) => errors.push('renderer gone ' + d.reason));
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith(web.url)) { e.preventDefault(); } });
+  win.webContents.on('dom-ready', () => win.webContents.executeJavaScript('window.confirm=function(){return true};window.alert=function(){};window.prompt=function(){return "Test name"};').catch(() => { }));
+
+  try {
+    // ================= 1. demo: every jump and every button =================
+    await open(web.url + '/index.html?demo=1&nosw=1');
+    await until('window.S && document.getElementById("sl-view").innerText.length > 50', 8000, 'demo render');
+    ok(await js('document.body.classList.contains("is-demo")'), 'demo: DEMO pill on');
+    const jumps = await js('JUMPS.map(function(j){return j[0]})');
+    ok(jumps.length >= 27, 'demo: ' + jumps.length + ' jumps');
+    for (let i = 0; i < jumps.length; i++) {
+      if (/Load my own hunter/.test(jumps[i])) { continue; }
+      await js('jump(' + i + ')');
+      await wait(/Level up|Rank up|Minimum/.test(jumps[i]) ? 2200 : 500);
+      const shown = await shot('demo-' + String(i).padStart(2, '0'));
+      ok(shown, 'demo jump shows something: ' + jumps[i]);
+      noErrors('jump ' + jumps[i]);
+    }
+    await js('reset(); closeOv(); go("status")');
+    // every button on every tab (and every button inside the sheet it opens)
+    let clicked = 0;
+    for (const tab of ['status', 'quests', 'inv', 'shop']) {
+      const n = await js('reset(); go("' + tab + '"); document.querySelectorAll("#sl-view button").length');
+      for (let b = 0; b < n; b++) {
+        await js('reset(); go("' + tab + '"); var bs=document.querySelectorAll("#sl-view button"); if (bs[' + b + ']) { bs[' + b + '].click(); }');
+        await wait(120);
+        const inner = await js('Array.prototype.map.call(document.querySelectorAll("#sl-ov button"),function(x){return x.textContent.trim()}).length');
+        for (let k = 0; k < Math.min(inner, 12); k++) {
+          await js('var o=document.querySelectorAll("#sl-ov button"); if (o[' + k + '] && !/Load file|Open/.test(o[' + k + '].textContent)) { o[' + k + '].click(); }').catch(() => { });
+          await wait(60);
+          await js('closeOv(); reset(); go("' + tab + '"); var bs=document.querySelectorAll("#sl-view button"); if (bs[' + b + ']) { bs[' + b + '].click(); }').catch(() => { });
+          await wait(60);
+        }
+        clicked++;
+      }
+    }
+    await js('closeOv(); reset();');
+    ok(clicked > 30, 'demo: clicked ' + clicked + ' buttons on the four tabs, and the buttons in what they open');
+    noErrors('every button');
+    // demo saves nothing
+    ok(await js('localStorage.getItem("lrpg.state") === null'), 'demo: nothing saved as the real game');
+
+    // ================= 2. the real app, first open, no online store sign-in =================
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    ok(await until('document.querySelector("#sl-awk-host .sl-awk")', 6000, 'awakening'), 'first open: the Awakening');
+    ok(await js('!document.body.classList.contains("is-demo") && getComputedStyle(document.querySelector(".mk-demo-pill")).display === "none"'), 'real app: no DEMO pill');
+    await shot('app-01-awakening');
+    // walk through it with the buttons, as a person would
+    const tap = sel => js('(function(){var b=Array.prototype.slice.call(document.querySelectorAll("#sl-awk-host button")).filter(function(x){return ' + sel + '})[0]; if(b){b.click(); return true} return false})()');
+    await tap('/Accept/.test(x.textContent)');
+    await js('var i=document.querySelector("#sl-awk-host input.sl-field"); i.value="Tester"; i.dispatchEvent(new Event("input"))');
+    await tap('/Next/.test(x.textContent)');
+    await tap('/Next/.test(x.textContent)');          // look
+    await js('document.querySelectorAll(".sl-goal")[4].click()'); // SEN
+    await tap('/Next/.test(x.textContent)');
+    await js('var n=document.querySelectorAll("#sl-awk-host .sl-num"); n[0].value="5200"; n[0].dispatchEvent(new Event("input")); n[1].value="7.5"; n[1].dispatchEvent(new Event("input")); n[2].value="180"; n[2].dispatchEvent(new Event("input"));');
+    await tap('/Next/.test(x.textContent)');
+    await shot('app-02-mode');
+    await tap('/Next/.test(x.textContent)');          // Hard Mode is the default
+    await tap('/Begin/.test(x.textContent)');
+    await wait(400);
+    const s1 = await js('({name:S.name, goal:S.goal, sen:S.stats.SEN.v, hard:S.hard, day:S.day, start:S.proof.start, n:S.quests.length})');
+    ok(s1.name === 'TESTER' && s1.goal === 'SEN' && s1.sen === 13 && s1.hard === true, 'Awakening made the hunter', s1);
+    ok(s1.start.steps === 5200 && s1.start.sleep === 450 && s1.start.social === 180, 'starting numbers kept', s1.start);
+    ok(await js('!!localStorage.getItem("lrpg.t1.state")'), 'saved on the phone');
+    ok(await js('/example quests/.test(document.getElementById("sl-view").innerText)'), 'banner: example quests until the plan comes');
+    await shot('app-03-status');
+    noErrors('awakening');
+
+    // do quests, then reload: everything is still there
+    await js('go("quests")');
+    await shot('app-04-quests');
+    const g0 = await js('S.gold');
+    await js('var q=S.quests.filter(function(q){return q.kind==="tap"})[0]; tapDone(q.id); var c=S.quests.filter(function(q){return q.kind==="count"})[0]; cnt(c.id, 1000);');
+    await wait(300);
+    const s2 = await js('({gold:S.gold, exp:S.exp, done:S.quests.filter(function(q){return q.done}).length})');
+    ok(s2.gold > g0 && s2.done >= 2, 'quests done give gold', s2);
+    // a timer: start, reload, still running from when it started
+    await js('var t=S.quests.filter(function(q){return q.kind==="timer"})[0]; timerToggle(t.id); t.runAt -= 20000; Store.save(S);');
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    await until('window.S && S.day', 5000, 'reload');
+    const s3 = await js('({gold:S.gold, name:S.name, done:S.quests.filter(function(q){return q.done}).length, left: (function(){var t=S.quests.filter(function(q){return q.kind==="timer"})[0]; return timerLeft(t) + "/" + t.goal + (t.runAt?" running":"")})(), tab:S.tab})');
+    ok(s3.gold === s2.gold && s3.name === 'TESTER' && s3.done === s2.done, 'reload: the game is kept', s3);
+    ok(/running/.test(s3.left) && +s3.left.split('/')[0] <= +s3.left.split('/')[1].split(' ')[0] - 20, 'reload: the timer kept running', s3.left);
+    noErrors('reload');
+
+    // the minimum quest clears the streak
+    await js('S.quests.forEach(function(q){ if(q.min && !q.done){ complete(q); } })');
+    await wait(400);
+    ok(await js('S.streak === 1 && S.minKept'), 'minimum quest: streak 1');
+
+    // a new day, kept: no penalty; then a missed day in Hard Mode: penalty the next morning
+    const yday = await js('Rules.addDays(Rules.dayKey(), -1)');
+    await js('var st=JSON.parse(localStorage.getItem("lrpg.t1.state")); st.day="' + yday + '"; localStorage.setItem("lrpg.t1.state", JSON.stringify(st));');
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    await until('window.S && S.day === Rules.dayKey()', 5000, 'rollover');
+    ok(await js('!S.penalty && S.streak === 1 && !document.querySelector("#sl-ov .is-red")'), 'kept yesterday: no penalty, streak kept');
+    const y2 = await js('Rules.addDays(Rules.dayKey(), -1)');
+    await js('var st=JSON.parse(localStorage.getItem("lrpg.t1.state")); st.day="' + y2 + '"; st.minKept=false; st.quests.forEach(function(q){q.done=false}); localStorage.setItem("lrpg.t1.state", JSON.stringify(st));');
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    await until('window.S && S.day === Rules.dayKey()', 5000, 'rollover 2');
+    ok(await js('S.penalty && !!document.querySelector("#sl-ov .is-red")'), 'missed a day in Hard Mode: the penalty window shows');
+    await shot('app-05-penalty');
+    await js('closeOv(); go("quests")');
+    await shot('app-06-penalty-quest');
+    const penN = await js('S.pen.goals.length');
+    await js('penDone()');
+    ok(await js('!S.penDone'), 'penalty: not done until every goal is ticked');
+    await js('for (var i=0;i<S.pen.goals.length;i++){ penGoal(i,true); } penDone();');
+    ok(await js('S.penDone && S.streak === 1') && penN > 0, 'penalty done: streak kept');
+    // reload the same day: the penalty window does not come again
+    await open(web.url + '/index.html?ns=t1&nosw=1');
+    await until('window.S && S.day', 5000, 'reload 3');
+    ok(await js('!document.querySelector("#sl-ov .is-red")'), 'penalty window only once');
+    // midnight while the app is open
+    await js('S.day = Rules.addDays(Rules.dayKey(), -1); S.minKept = true;');
+    await wait(1600);
+    ok(await js('S.day === Rules.dayKey()'), 'midnight while open: a new day starts by itself');
+    noErrors('days');
+
+    // hidden quest made on the phone: the real name stays in private, never in the game save
+    await js('go("quests"); hbStart(); S.hb.tpl="quit"; S.hb.real="Secret test habit"; S.hb.cover="Cover test"; S.hb.step=4; hbSave();');
+    await wait(300);
+    const hid = await js('({save: localStorage.getItem("lrpg.t1.state"), priv: localStorage.getItem("lrpg.t1.private")})');
+    ok(hid.save.indexOf('Secret test habit') < 0 && hid.save.indexOf('Cover test') >= 0, 'hidden quest: only the cover name in the game save');
+    ok(hid.priv.indexOf('Secret test habit') >= 0, 'hidden quest: the real name in the phone-only store');
+    noErrors('hidden quest');
+
+    // PIN: set 2580, then the real names show only after the PIN
+    await js('togglePin()'); await wait(100);
+    for (const k of '25802580') { await js('pinKey("' + k + '")'); await wait(80); }
+    await wait(400);
+    ok(await js('S.pinOpen === true && /Secret test habit/.test(document.getElementById("sl-view").innerText)'), 'PIN set: real names show');
+    await js('togglePin()');
+    ok(await js('!/Secret test habit/.test(document.getElementById("sl-view").innerText)'), 'PIN off: cover names again');
+    ok(await js('!/2580/.test(localStorage.getItem("lrpg.t1.private"))'), 'PIN kept only as a hash');
+    noErrors('PIN');
+
+    // the real plan (when given): load it, every quest shows, then check the day at each rank
+    if (PLAN_FILE) {
+      const plan = fs.readFileSync(PLAN_FILE, 'utf8');
+      await js('Store.setPlan(' + plan + ')');
+      await wait(300);
+      const r = await js('({n:S.quests.length, ids:S.quests.map(function(q){return q.id}), banner:/example quests/.test(document.getElementById("sl-view").innerText), routines:S.routines.length})');
+      ok(r.n > 5 && r.ids.indexOf('x-push') < 0, 'real plan loaded: ' + r.n + ' quests today', r.ids);
+      ok(!r.banner, 'real plan: the example banner is gone');
+      await js('go("quests")'); await shot('plan-quests');
+      await js('go("status")'); await shot('plan-status');
+      for (const lv of [10, 20, 35, 50, 70]) {
+        await js('S.level=' + lv + '; Rules.refresh(PLAN,S,S.day); go("quests")');
+        await wait(150);
+      }
+      noErrors('real plan at every rank');
+      ok(await js('localStorage.getItem("lrpg.t1.state").length < 200000'), 'save stays small');
+    }
+
+    // ================= 3. the online store (pretend): sign-in link, sync, Health, a second phone =================
+    const email = 'tester@example.com';
+    let u = srv.makeUser(email);
+    const fakeWin = {};
+    new Function('window', fs.readFileSync(path.join(ROOT, 'js', 'plan-example.js'), 'utf8'))(fakeWin);
+    const sp = JSON.parse(JSON.stringify(fakeWin.EXAMPLE_PLAN));
+    sp.example = false; sp.quests[0].name = 'Server plan quest';
+    srv.db.plan.set(u.id, { user_id: u.id, data: sp, updated_at: new Date().toISOString() });
+    await open(web.url + '/index.html?ns=t2&nosw=1&token_hash=' + u.tokenHash + '&type=magiclink');
+    ok(await until('Store.status().signedIn', 6000, 'sign in'), 'sign-in link: signed in');
+    ok(await js('location.search.indexOf("token_hash") < 0'), 'sign-in link removed from the address');
+    ok(await until('PLAN.quests[0].name === "Server plan quest"', 6000, 'plan from server'), 'the plan comes from the online store');
+    await js('awk.name="Synced"; awk.goal="STR"; awkDone();');
+    await wait(5500);
+    const row = srv.db.saves.get(u.id);
+    ok(row && row.data && row.data.name === 'SYNCED', 'the game is saved online (4 s after a change)', row && row.data && row.data.name);
+    ok(row && JSON.stringify(row.data).indexOf('pinHash') < 0 && JSON.stringify(row.data).indexOf('Secret') < 0, 'no private data in the online save');
+    // Health: the Shortcut key, then the Shortcut posts today's numbers, the app pulls them
+    await js('Store.sendShortcutKey()'); await wait(500);
+    const key = await js('Store.shortcutKey()');
+    ok(srv.db.keys.size === 1 && srv.db.keys.has(srv.sha(key)), 'Shortcut key: only its hash is online');
+    const today = await js('Rules.dayKey()');
+    const pr = await fetch(srv.url + '/rest/v1/rpc/post_health', { method: 'POST', headers: { apikey: srv.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ key, day: today, steps: 15000, sleep_min: 480 }) });
+    ok(pr.ok, 'the Shortcut call is accepted');
+    await js('Store.pullHealth()'); await wait(600);
+    const h = await js('({steps:S.health.steps, synced:S.health.synced, done:S.quests.filter(function(q){return q.kind==="health"&&q.done}).length, all:S.quests.filter(function(q){return q.kind==="health"}).length})');
+    ok(h.synced && h.steps === 15000 && h.done === h.all && h.all > 0, 'Health numbers clear the Health quests by themselves', h);
+    noErrors('sync and Health');
+    // no signal: kept on the phone, goes online later
+    srv.db.offline = true;
+    await js('S.gold += 7; render(); Store.sync()'); await wait(800);
+    ok(await js('Store.status().pending === true'), 'no signal: change waits on the phone');
+    srv.db.offline = false;
+    await js('Store.sync()'); await wait(800);
+    ok(await js('Store.status().pending === false') && srv.db.saves.get(u.id).data.gold === (await js('S.gold')), 'signal back: saved online');
+    // an expired login renews itself
+    srv.db.expire(email);
+    await js('S.gold += 1; render(); Store.sync()'); await wait(1000);
+    ok(srv.db.saves.get(u.id).data.gold === (await js('S.gold')), 'expired login: renewed and saved');
+    errors = errors.filter(e => !/Failed to fetch|ERR_|net::|401/.test(e)); // the dropped connections are on purpose
+    noErrors('offline and renew');
+    // a second phone: same login, the game comes from the online store
+    const gold = await js('S.gold');
+    u = srv.makeUser(email);
+    await open(web.url + '/index.html?ns=t3&nosw=1&token_hash=' + u.tokenHash + '&type=magiclink');
+    ok(await until('window.S && S.name === "SYNCED"', 8000, 'second phone'), 'second phone: the game is loaded from the online store');
+    ok(await js('S.gold') === gold && await js('!document.querySelector("#sl-awk-host .sl-awk")'), 'second phone: same gold, no Awakening');
+    await shot('app-07-second-phone');
+    noErrors('second phone');
+    // the service worker file and the manifest load
+    ok(fs.existsSync(path.join(ROOT, 'sw.js')) && JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')).name === 'Life RPG', 'manifest and sw.js');
+    const swFiles = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/FILES = \[([\s\S]*?)\]/) || [])[1] || '';
+    const missing = swFiles.match(/'[^']+'/g).map(s => s.slice(1, -1)).filter(f => f !== './' && !fs.existsSync(path.join(ROOT, f)));
+    ok(missing.length === 0, 'every file the offline cache needs exists', missing);
+    const ref = srv.db.log.filter(l => l.status >= 500);
+    ok(ref.length === 0, 'no server errors', ref.slice(0, 3));
+
+    // ================= 4. side by side with the mockup =================
+    if (MOCKUP) {
+      const pairs = ['Status', 'Daily Quest', 'Inventory: gear and 3D hunter', 'Shop (empty in v1)', 'Streak and Hard Mode', 'Settings', 'Penalty quest', 'Awakening (first open)'];
+      for (const name of pairs) {
+        await open(web.url + '/index.html?demo=1&nosw=1');
+        await until('window.S', 5000);
+        const i = await js('JUMPS.findIndex(function(j){return j[0]===' + JSON.stringify(name) + '})');
+        await js('jump(' + i + ')'); win.webContents.invalidate(); await wait(900);
+        const a = await win.webContents.capturePage();
+        await open('file:///' + MOCKUP.replace(/\\/g, '/') + '#blue');
+        await wait(600);
+        const mi = await js('JUMPS.findIndex(function(j){return j[0]===' + JSON.stringify(name) + '})');
+        await js('jump(' + mi + ')'); win.webContents.invalidate(); await wait(900);
+        const rect = await js('(function(){var r=document.getElementById("mk-screen").getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)}})()');
+        const b = await win.webContents.capturePage(rect.width > 0 ? rect : undefined);
+        const slug = name.replace(/[^a-z]+/gi, '-').toLowerCase();
+        fs.writeFileSync(path.join(OUT, 'cmp-' + slug + '-app.png'), a.toPNG());
+        fs.writeFileSync(path.join(OUT, 'cmp-' + slug + '-mockup.png'), b.toPNG());
+      }
+      const rows = pairs.map(n => { const s = n.replace(/[^a-z]+/gi, '-').toLowerCase(); return '<h3>' + n + '</h3><div class=r><img src="cmp-' + s + '-app.png"><img src="cmp-' + s + '-mockup.png"></div>'; }).join('');
+      fs.writeFileSync(path.join(OUT, 'compare.html'), '<!doctype html><meta charset=utf-8><title>App against mockup</title><style>body{background:#111;color:#ddd;font:14px system-ui}.r{display:flex;gap:16px}img{width:390px;border:1px solid #333}</style><h2>Left: the app (demo). Right: the locked mockup (blue).</h2>' + rows);
+      ok(true, 'side-by-side shots written');
+    }
+  } catch (e) {
+    ok(false, 'test crashed: ' + (e && e.stack || e));
+  }
+  fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ at: new Date().toISOString(), pass, fail, results }, null, 1));
+  console.log((fail ? 'FAILED ' : 'ALL PASSED ') + pass + ' passed, ' + fail + ' failed. Shots: ' + OUT);
+  web.close(); await srv.close();
+  win.destroy();
+  try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) { }
+  app.exit(fail ? 1 : 0);
+});
